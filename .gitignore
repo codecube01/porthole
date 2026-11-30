@@ -1,0 +1,21 @@
+# secrets and local state
+data/
+.env
+*.local.json
+
+# build output
+/bin/
+node_modules/
+web/dist/*
+!web/dist/.gitkeep
+
+# working notes, specs and plans (kept locally, not published)
+docs/
+.worktrees/
+.claude/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+*.swp

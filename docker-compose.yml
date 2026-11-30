@@ -1,0 +1,14 @@
+services:
+  porthole:
+    build: .
+    image: porthole:local
+    container_name: porthole
+    restart: unless-stopped
+    environment:
+      PORTHOLE_PORT_RANGE: ${PORTHOLE_PORTS:-1080-1099}
+      PORTHOLE_UI_PORT: ${PORTHOLE_UI_PORT:-2080}
+    ports:
+      - "127.0.0.1:${PORTHOLE_PORTS:-1080-1099}:${PORTHOLE_PORTS:-1080-1099}"
+      - "127.0.0.1:${PORTHOLE_UI_PORT:-2080}:${PORTHOLE_UI_PORT:-2080}"
+    volumes:
+      - ./data:/data

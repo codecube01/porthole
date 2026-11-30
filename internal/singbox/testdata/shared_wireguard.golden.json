@@ -1,0 +1,88 @@
+{
+  "log": {
+    "level": "warn"
+  },
+  "inbounds": [
+    {
+      "listen": "0.0.0.0",
+      "listen_port": 1086,
+      "tag": "in-wga-1086",
+      "type": "mixed"
+    },
+    {
+      "listen": "0.0.0.0",
+      "listen_port": 1087,
+      "tag": "in-wgb-1087",
+      "type": "mixed"
+    }
+  ],
+  "outbounds": [
+    {
+      "tag": "direct",
+      "type": "direct"
+    },
+    {
+      "password": "secret",
+      "server": "example.org",
+      "server_port": 8443,
+      "tag": "n-wgb-0",
+      "tls": {
+        "enabled": true,
+        "server_name": "example.org"
+      },
+      "type": "hysteria2"
+    },
+    {
+      "outbounds": [
+        "n-wgb-0",
+        "n-wga-0"
+      ],
+      "tag": "p-wgb",
+      "type": "urltest"
+    }
+  ],
+  "endpoints": [
+    {
+      "address": [
+        "10.0.0.2/32"
+      ],
+      "peers": [
+        {
+          "address": "example.net",
+          "allowed_ips": [
+            "0.0.0.0/0"
+          ],
+          "port": 51820,
+          "public_key": "qCjhOnm0Gi6R0tPldcNN9XOBXVIAmTjEI9d4lpNZtn8="
+        }
+      ],
+      "private_key": "g5IAIwWxy5gtWPACt6vByeSRYsJtuNRAYE/7nHBbAdU=",
+      "tag": "n-wga-0",
+      "type": "wireguard"
+    }
+  ],
+  "route": {
+    "rules": [
+      {
+        "action": "route",
+        "inbound": [
+          "in-wga-1086"
+        ],
+        "outbound": "n-wga-0"
+      },
+      {
+        "action": "route",
+        "inbound": [
+          "in-wgb-1087"
+        ],
+        "outbound": "p-wgb"
+      }
+    ],
+    "final": "direct"
+  },
+  "experimental": {
+    "clash_api": {
+      "external_controller": "127.0.0.1:9090"
+    }
+  }
+}

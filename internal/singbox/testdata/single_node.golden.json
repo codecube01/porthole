@@ -1,0 +1,64 @@
+{
+  "log": {
+    "level": "warn"
+  },
+  "inbounds": [
+    {
+      "listen": "0.0.0.0",
+      "listen_port": 1080,
+      "tag": "in-office-1080",
+      "type": "mixed"
+    },
+    {
+      "listen": "0.0.0.0",
+      "listen_port": 1081,
+      "tag": "in-office-1081",
+      "type": "mixed"
+    }
+  ],
+  "outbounds": [
+    {
+      "tag": "direct",
+      "type": "direct"
+    },
+    {
+      "flow": "xtls-rprx-vision",
+      "server": "example.com",
+      "server_port": 443,
+      "tag": "n-office-0",
+      "tls": {
+        "enabled": true,
+        "reality": {
+          "enabled": true,
+          "public_key": "qCjhOnm0Gi6R0tPldcNN9XOBXVIAmTjEI9d4lpNZtn8",
+          "short_id": "0123abcd"
+        },
+        "server_name": "www.example.com",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "type": "vless",
+      "uuid": "11111111-2222-3333-4444-555555555555"
+    }
+  ],
+  "route": {
+    "rules": [
+      {
+        "action": "route",
+        "inbound": [
+          "in-office-1080",
+          "in-office-1081"
+        ],
+        "outbound": "n-office-0"
+      }
+    ],
+    "final": "direct"
+  },
+  "experimental": {
+    "clash_api": {
+      "external_controller": "127.0.0.1:9090"
+    }
+  }
+}

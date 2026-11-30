@@ -1,0 +1,14 @@
+.git
+.env
+data/
+bin/
+node_modules
+web/node_modules
+web/dist/*
+!web/dist/.gitkeep
+docs/
+.worktrees
+.claude
+.idea
+.vscode
+**/.DS_Store

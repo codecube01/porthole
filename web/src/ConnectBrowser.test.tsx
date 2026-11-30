@@ -1,0 +1,42 @@
+// @vitest-environment happy-dom
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ConnectBrowser } from './ConnectBrowser'
+import { LangProvider } from './lang'
+import type { Profile } from './types'
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+afterEach(() => vi.unstubAllGlobals())
+
+const profile = {
+  name: 'work', ports: [1080], mode: 'node', nodes: [], expected_ip: [], no_proxy: [], launch: {}, warnings: [],
+  status: { state: 'ok', ip: '', latency_ms: 0, error: '', hint: '', current_node: '', checked_at: '' },
+} as unknown as Profile
+
+describe('this browser profile', () => {
+  it('says the extension is set to another porthole port instead of "not installed"', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { status: 200 })))
+    // the extension's content script: answers the page's hello with other-port
+    const ext = (e: MessageEvent) => {
+      if (e.data?.source !== 'porthole-page') return
+      // happy-dom's postMessage doesn't set event.source; the bridge requires it
+      const data = { source: 'porthole-ext', type: 'state', installed: true, label: '', profile: '', error: 'other-port', port: 2080 }
+      setTimeout(() => window.dispatchEvent(new MessageEvent('message', { data, origin: location.origin, source: window })), 0)
+    }
+    window.addEventListener('message', ext)
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const root = createRoot(el)
+    await act(async () => {
+      root.render(<LangProvider><ConnectBrowser profile={profile} browsers={[]} onBindingsChanged={() => {}} onProfileChanged={() => {}} /></LangProvider>)
+    })
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
+    const here = location.port || '80'
+    expect(el.textContent).toContain(`set to porthole on port 2080 and this page is on port ${here}`)
+    expect(el.textContent).not.toContain('isn’t installed')
+    window.removeEventListener('message', ext)
+    act(() => root.unmount())
+  })
+})

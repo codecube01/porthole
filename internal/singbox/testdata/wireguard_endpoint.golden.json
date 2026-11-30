@@ -1,0 +1,56 @@
+{
+  "log": {
+    "level": "warn"
+  },
+  "inbounds": [
+    {
+      "listen": "0.0.0.0",
+      "listen_port": 1083,
+      "tag": "in-wg-1083",
+      "type": "mixed"
+    }
+  ],
+  "outbounds": [
+    {
+      "tag": "direct",
+      "type": "direct"
+    }
+  ],
+  "endpoints": [
+    {
+      "address": [
+        "10.0.0.2/32"
+      ],
+      "peers": [
+        {
+          "address": "example.net",
+          "allowed_ips": [
+            "0.0.0.0/0"
+          ],
+          "port": 51820,
+          "public_key": "qCjhOnm0Gi6R0tPldcNN9XOBXVIAmTjEI9d4lpNZtn8="
+        }
+      ],
+      "private_key": "g5IAIwWxy5gtWPACt6vByeSRYsJtuNRAYE/7nHBbAdU=",
+      "tag": "n-wg-0",
+      "type": "wireguard"
+    }
+  ],
+  "route": {
+    "rules": [
+      {
+        "action": "route",
+        "inbound": [
+          "in-wg-1083"
+        ],
+        "outbound": "n-wg-0"
+      }
+    ],
+    "final": "direct"
+  },
+  "experimental": {
+    "clash_api": {
+      "external_controller": "127.0.0.1:9090"
+    }
+  }
+}

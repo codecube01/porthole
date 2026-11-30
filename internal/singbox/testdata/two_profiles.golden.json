@@ -1,0 +1,116 @@
+{
+  "log": {
+    "level": "warn"
+  },
+  "inbounds": [
+    {
+      "listen": "0.0.0.0",
+      "listen_port": 1080,
+      "tag": "in-office-1080",
+      "type": "mixed"
+    },
+    {
+      "listen": "0.0.0.0",
+      "listen_port": 1081,
+      "tag": "in-office-1081",
+      "type": "mixed"
+    },
+    {
+      "listen": "0.0.0.0",
+      "listen_port": 1084,
+      "tag": "in-mix-1084",
+      "type": "mixed"
+    }
+  ],
+  "outbounds": [
+    {
+      "tag": "direct",
+      "type": "direct"
+    },
+    {
+      "flow": "xtls-rprx-vision",
+      "server": "example.com",
+      "server_port": 443,
+      "tag": "n-office-0",
+      "tls": {
+        "enabled": true,
+        "reality": {
+          "enabled": true,
+          "public_key": "qCjhOnm0Gi6R0tPldcNN9XOBXVIAmTjEI9d4lpNZtn8",
+          "short_id": "0123abcd"
+        },
+        "server_name": "www.example.com",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "type": "vless",
+      "uuid": "11111111-2222-3333-4444-555555555555"
+    },
+    {
+      "password": "secret",
+      "server": "example.org",
+      "server_port": 8443,
+      "tag": "n-mix-0",
+      "tls": {
+        "enabled": true,
+        "server_name": "example.org"
+      },
+      "type": "hysteria2"
+    },
+    {
+      "outbounds": [
+        "n-mix-0",
+        "n-mix-1"
+      ],
+      "tag": "p-mix",
+      "type": "urltest"
+    }
+  ],
+  "endpoints": [
+    {
+      "address": [
+        "10.0.0.2/32"
+      ],
+      "peers": [
+        {
+          "address": "example.net",
+          "allowed_ips": [
+            "0.0.0.0/0"
+          ],
+          "port": 51820,
+          "public_key": "qCjhOnm0Gi6R0tPldcNN9XOBXVIAmTjEI9d4lpNZtn8="
+        }
+      ],
+      "private_key": "g5IAIwWxy5gtWPACt6vByeSRYsJtuNRAYE/7nHBbAdU=",
+      "tag": "n-mix-1",
+      "type": "wireguard"
+    }
+  ],
+  "route": {
+    "rules": [
+      {
+        "action": "route",
+        "inbound": [
+          "in-office-1080",
+          "in-office-1081"
+        ],
+        "outbound": "n-office-0"
+      },
+      {
+        "action": "route",
+        "inbound": [
+          "in-mix-1084"
+        ],
+        "outbound": "p-mix"
+      }
+    ],
+    "final": "direct"
+  },
+  "experimental": {
+    "clash_api": {
+      "external_controller": "127.0.0.1:9090"
+    }
+  }
+}
