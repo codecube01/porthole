@@ -12,6 +12,7 @@ make lint       # gofmt + go vet
 make test       # Go tests (T=./internal/cli R=TestName to narrow); golden configs are checked by the real sing-box
 make web        # UI tests, then build into web/dist
 make ext-test   # extension tests
+make demo       # the UI on fake data (web/src/demo) at http://127.0.0.1:5173/demo.html?lang=en
 make up         # build the image from this checkout and (re)start the container
 make cli        # host CLI -> bin/porthole
 ```

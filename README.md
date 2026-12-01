@@ -4,7 +4,10 @@ Per-project proxy exits for your dev tools. porthole is a local Docker app that 
 
 It is not a system VPN: there is no TUN device and no global routing. Only applications that honour a proxy setting are affected.
 
-<!-- TODO: add .github/screenshot.png (dashboard with a couple of tunnels) and reference it here -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/screenshot-dark.png">
+  <img alt="porthole web UI: the Tunnels page with tunnels, their ports, nodes and exit IPs" src=".github/screenshot-light.png">
+</picture>
 
 ## How it works
 
@@ -137,6 +140,7 @@ For Chrome, Comet, Chromium, Brave and Arc the UI generates a command (macOS or 
 make lint            # gofmt + go vet
 make test            # Go tests in a container (T=./pkg R=TestName to narrow)
 make web             # UI tests and build into web/dist
+make demo            # UI with made-up tunnels at http://127.0.0.1:5173/demo.html?lang=en (screenshots)
 make ext-test        # extension unit tests
 make up              # build the image from this checkout and (re)start it
 make cli             # host CLI -> bin/porthole

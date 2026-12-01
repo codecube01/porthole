@@ -8,7 +8,7 @@ GO_RUN := docker run --rm -v $(CURDIR):/src -w /src -v porthole-gomod:/go/pkg/mo
 COMPOSE_SRC := docker compose -f docker-compose.yml -f docker-compose.build.yml
 DIST_PLATFORMS := darwin/arm64 darwin/amd64 linux/amd64 linux/arm64
 
-.PHONY: dev-image test lint web image up ext-test cli dist check-version
+.PHONY: dev-image test lint web demo image up ext-test cli dist check-version
 
 dev-image:
 	docker build --target dev -t $(DEV_IMG) .
@@ -23,6 +23,10 @@ lint: dev-image
 # UI tests + build into web/dist (embedded by the Go binary). vite empties dist, so .gitkeep is restored.
 web:
 	docker run --rm -v $(CURDIR)/web:/web -w /web node:22.12-alpine3.19 sh -c "npm ci || npm i; npm test && npm run build && touch dist/.gitkeep"
+
+# The UI with made-up tunnels (fake API, no proxy behind it) for screenshots: http://127.0.0.1:5173/demo.html
+demo:
+	docker run --rm -it -p 127.0.0.1:5173:5173 -v $(CURDIR)/web:/web -w /web node:22.12-alpine3.19 npx vite --host 0.0.0.0 --port 5173
 
 # Chrome extension unit tests (lib.mjs)
 ext-test:
