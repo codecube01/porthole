@@ -14,7 +14,7 @@ import (
 	"syscall"
 	"time"
 
-	"porthole/internal/redact"
+	"github.com/codecube01/porthole/internal/redact"
 )
 
 // RealityPatterns in sing-box output hint that a REALITY handshake is failing.

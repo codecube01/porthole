@@ -1,7 +1,8 @@
+# Runs the published image. To build from this checkout instead: make up
+# (adds docker-compose.build.yml).
 services:
   porthole:
-    build: .
-    image: porthole:local
+    image: ghcr.io/codecube01/porthole:${PORTHOLE_VERSION:-latest}
     container_name: porthole
     restart: unless-stopped
     environment:

@@ -15,12 +15,12 @@ import (
 	"syscall"
 	"time"
 
-	"porthole/internal/api"
-	"porthole/internal/health"
-	"porthole/internal/redact"
-	"porthole/internal/singbox"
-	"porthole/internal/state"
-	"porthole/internal/subs"
+	"github.com/codecube01/porthole/internal/api"
+	"github.com/codecube01/porthole/internal/health"
+	"github.com/codecube01/porthole/internal/redact"
+	"github.com/codecube01/porthole/internal/singbox"
+	"github.com/codecube01/porthole/internal/state"
+	"github.com/codecube01/porthole/internal/subs"
 )
 
 var _ api.Core = (*singbox.Supervisor)(nil)

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"porthole/internal/links"
-	"porthole/internal/state"
+	"github.com/codecube01/porthole/internal/links"
+	"github.com/codecube01/porthole/internal/state"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")

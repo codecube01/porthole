@@ -3,7 +3,7 @@ package snippets
 import (
 	"testing"
 
-	"porthole/internal/state"
+	"github.com/codecube01/porthole/internal/state"
 )
 
 func TestLaunchCommand(t *testing.T) {

@@ -7,10 +7,10 @@ import (
 	"net/url"
 	"strings"
 
-	"porthole/internal/links"
-	"porthole/internal/redact"
-	"porthole/internal/state"
-	"porthole/internal/subs"
+	"github.com/codecube01/porthole/internal/links"
+	"github.com/codecube01/porthole/internal/redact"
+	"github.com/codecube01/porthole/internal/state"
+	"github.com/codecube01/porthole/internal/subs"
 )
 
 func (s *Server) routesSources(mux *http.ServeMux) {

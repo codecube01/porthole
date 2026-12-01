@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"porthole/internal/snippets"
+	"github.com/codecube01/porthole/internal/snippets"
 )
 
 // envKeys are the variables a profile sets, in snippets.Env order.

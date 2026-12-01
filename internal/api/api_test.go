@@ -17,12 +17,12 @@ import (
 	"testing/fstest"
 	"time"
 
-	"porthole/internal/health"
-	"porthole/internal/links"
-	"porthole/internal/redact"
-	"porthole/internal/singbox"
-	"porthole/internal/state"
-	"porthole/internal/subs"
+	"github.com/codecube01/porthole/internal/health"
+	"github.com/codecube01/porthole/internal/links"
+	"github.com/codecube01/porthole/internal/redact"
+	"github.com/codecube01/porthole/internal/singbox"
+	"github.com/codecube01/porthole/internal/state"
+	"github.com/codecube01/porthole/internal/subs"
 )
 
 type fakeCore struct {

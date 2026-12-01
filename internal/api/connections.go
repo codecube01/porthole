@@ -5,8 +5,8 @@ import (
 	"sort"
 	"time"
 
-	"porthole/internal/singbox"
-	"porthole/internal/state"
+	"github.com/codecube01/porthole/internal/singbox"
+	"github.com/codecube01/porthole/internal/state"
 )
 
 // maxHosts caps the destinations listed per profile; the rest is counted in More.

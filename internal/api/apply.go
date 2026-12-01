@@ -5,9 +5,9 @@ import (
 	"errors"
 	"net/http"
 
-	"porthole/internal/redact"
-	"porthole/internal/singbox"
-	"porthole/internal/state"
+	"github.com/codecube01/porthole/internal/redact"
+	"github.com/codecube01/porthole/internal/singbox"
+	"github.com/codecube01/porthole/internal/state"
 )
 
 func cloneState(st state.State) (state.State, error) {

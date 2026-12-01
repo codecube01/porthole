@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"porthole/internal/state"
+	"github.com/codecube01/porthole/internal/state"
 )
 
 const minSecretLen = 4

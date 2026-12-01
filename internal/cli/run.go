@@ -12,7 +12,8 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"porthole/internal/snippets"
+	"github.com/codecube01/porthole/internal/snippets"
+	"github.com/codecube01/porthole/internal/version"
 )
 
 // ipURL is asked through the profile port; a variable so tests can stub it.
@@ -30,6 +31,7 @@ const usage = `usage:
   porthole link [dir] [--tunnel <name>] [--force]
   porthole unlink [dir]
   porthole folders
+  porthole version
 `
 
 // EnvMap returns the process environment as a map.
@@ -54,6 +56,8 @@ func Run(args []string, env map[string]string, stdout, stderr io.Writer) int {
 	}
 	c := NewClient(env)
 	switch args[0] {
+	case "version", "--version":
+		fmt.Fprintf(stdout, "porthole %s\n", version.String())
 	case "hook":
 		if len(args) != 2 {
 			return fail()

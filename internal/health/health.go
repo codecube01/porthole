@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"porthole/internal/singbox"
-	"porthole/internal/state"
+	"github.com/codecube01/porthole/internal/singbox"
+	"github.com/codecube01/porthole/internal/state"
 )
 
 // Status is the latest health verdict of one profile.

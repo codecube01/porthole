@@ -6,11 +6,11 @@ import (
 	"net/http"
 	"time"
 
-	"porthole/internal/health"
-	"porthole/internal/links"
-	"porthole/internal/singbox"
-	"porthole/internal/snippets"
-	"porthole/internal/state"
+	"github.com/codecube01/porthole/internal/health"
+	"github.com/codecube01/porthole/internal/links"
+	"github.com/codecube01/porthole/internal/singbox"
+	"github.com/codecube01/porthole/internal/snippets"
+	"github.com/codecube01/porthole/internal/state"
 )
 
 type profileView struct {

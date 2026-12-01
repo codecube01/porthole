@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"porthole/internal/state"
+	"github.com/codecube01/porthole/internal/state"
 )
 
 func (e *env) getWithDir(dir, profile string) int { return e.report("hook/zsh", dir, profile) }

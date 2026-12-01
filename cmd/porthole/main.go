@@ -4,7 +4,7 @@ package main
 import (
 	"os"
 
-	"porthole/internal/cli"
+	"github.com/codecube01/porthole/internal/cli"
 )
 
 func main() {

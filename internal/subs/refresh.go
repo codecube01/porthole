@@ -9,8 +9,8 @@ import (
 	"net/http"
 	"time"
 
-	"porthole/internal/links"
-	"porthole/internal/state"
+	"github.com/codecube01/porthole/internal/links"
+	"github.com/codecube01/porthole/internal/state"
 )
 
 // Fetcher downloads a subscription body.
@@ -34,7 +34,7 @@ func HTTPFetcher(ctx context.Context, url string) ([]byte, error) {
 	if err != nil {
 		return nil, &FetchError{"invalid subscription URL"}
 	}
-	req.Header.Set("User-Agent", "porthole/0.1")
+	req.Header.Set("User-Agent", "github.com/codecube01/porthole/0.1")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {

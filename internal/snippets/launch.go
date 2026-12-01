@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"porthole/internal/state"
+	"github.com/codecube01/porthole/internal/state"
 )
 
 // Browser is a Chromium-family browser known to the launch snippets.

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"porthole/internal/links"
+	"github.com/codecube01/porthole/internal/links"
 )
 
 // NodeView is a node without its outbound JSON.

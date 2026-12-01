@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"slices"
 
-	"porthole/internal/state"
+	"github.com/codecube01/porthole/internal/state"
 )
 
 // ClashAddr is where sing-box exposes its clash_api (used for health/selection).

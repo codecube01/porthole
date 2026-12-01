@@ -4,7 +4,7 @@ Per-project proxy exits for your dev tools. porthole is a local Docker app that 
 
 It is not a system VPN: there is no TUN device and no global routing. Only applications that honour a proxy setting are affected.
 
-<!-- TODO: add docs/screenshot.png (dashboard with a couple of tunnels) and reference it here -->
+<!-- TODO: add .github/screenshot.png (dashboard with a couple of tunnels) and reference it here -->
 
 ## How it works
 
@@ -18,9 +18,15 @@ One container runs sing-box plus a small Go server with a web UI. Each tunnel ge
 
 ## Quick start
 
+You need Docker. Grab the compose file of the latest release and start it:
+
 ```sh
+mkdir porthole && cd porthole
+curl -fsSLO https://github.com/codecube01/porthole/releases/latest/download/docker-compose.yml
 docker compose up -d
 ```
+
+It runs `ghcr.io/codecube01/porthole` (amd64 and arm64) and keeps state in `./data`. In a clone of this repository `docker compose up -d` runs the published image too; `make up` builds it from the checkout instead.
 
 Open <http://127.0.0.1:2080> and follow the three steps at the top: **Keys** (paste a proxy link, subscription URL or WireGuard config), **Tunnels** (create a tunnel and choose its node), **Apps** (connect project folders, a browser profile and other apps to the tunnel — each step automatically or by hand).
 
@@ -59,12 +65,15 @@ The UI generates env snippets for a tunnel (`<p>` is its first port):
 
 ### Per-directory CLI hook (`.porthole`)
 
-Build the host CLI (macOS, uses Docker to compile) and put it on your `PATH`:
+Install the host CLI (macOS or Linux) on your `PATH`. Release binaries are `porthole-darwin-arm64`, `porthole-darwin-amd64`, `porthole-linux-amd64` and `porthole-linux-arm64`:
 
 ```sh
-make cli                              # -> bin/porthole
-sudo cp bin/porthole /usr/local/bin/    # or any directory on PATH
+curl -fsSL -o porthole https://github.com/codecube01/porthole/releases/latest/download/porthole-darwin-arm64
+chmod +x porthole && sudo mv porthole /usr/local/bin/
+porthole version
 ```
+
+Or, with Go: `go install github.com/codecube01/porthole/cmd/porthole@latest`. Or from a checkout: `make cli` (builds `bin/porthole` in Docker). Checksums are in each release's `SHA256SUMS`.
 
 Enable the hook — `porthole setup` adds it to your shell's startup file (it asks first): `.zshrc` (in `$ZDOTDIR` when set), `~/.bashrc`, or on macOS `~/.bash_profile` unless that already sources `~/.bashrc`. Or add it yourself:
 
@@ -78,7 +87,7 @@ Then link a project directory — `porthole link [dir] --tunnel my-project`, the
 tunnel = my-project   # '#' starts a comment; TOML quotes ("my-project") are fine too
 ```
 
-Files with the older `profile = my-project` keep working. New files use `tunnel =`, which CLI builds from before the rename can't read — rebuild with `make cli`.
+The older spelling `profile = my-project` is accepted too.
 
 On `cd` into the directory the proxy variables are exported; when you leave, the previous values are restored, direnv-style. Variables that were not exported before are unset on leave, and manual edits to the managed variables are overwritten on leave. If a folder's tunnel can't be resolved (porthole is down and nothing is cached, or the tunnel is gone), the proxy is turned off rather than left on the previous folder's tunnel.
 
@@ -99,12 +108,9 @@ porthole git add <host> --tunnel <name>   # git for one host through a tunnel (g
 The hook tells porthole which folder switched the shell, so the Apps page lists folders linked from the terminal too.
 
 The CLI talks to `http://127.0.0.1:2080`. If you changed `PORTHOLE_UI_PORT`, export `PORTHOLE_URL` (e.g. `export PORTHOLE_URL=http://127.0.0.1:2180`) before the hook line.
-
-`go install` is not available until the module is published.
-
 ### Browser extension (Chrome MV3)
 
-Sets a proxy per Chrome profile. In `chrome://extensions` enable Developer mode, choose "Load unpacked" and select the `extension/` directory. In the popup, name the Chrome profile and pick one of your tunnels — or do it from the Apps page, which talks to the extension in the browser profile it is open in. The UI shows each Chrome profile on the route of the tunnel it uses and on the Apps page; Remove clears an entry, but a Chrome profile that still has the extension set to a tunnel re-registers within 5 minutes. The extension talks to porthole on port 2080; with a different `PORTHOLE_UI_PORT`, set the same number in **porthole port** at the bottom of the popup (the Apps page tells you when they differ). Its page bridge runs on `localhost` / `127.0.0.1` pages; only the porthole UI on that port gets its state or can change it; other local pages hear nothing unless they ask, and then learn only which port it is set to. After updating the repository, click Reload for the extension on `chrome://extensions` and reload open porthole tabs.
+Sets a proxy per Chrome profile. It is not in the Chrome Web Store yet: download `porthole-extension.zip` from the [latest release](https://github.com/codecube01/porthole/releases/latest) and unzip it (or use `extension/` in a checkout), then in `chrome://extensions` enable Developer mode, choose "Load unpacked" and select that directory. In the popup, name the Chrome profile and pick one of your tunnels — or do it from the Apps page, which talks to the extension in the browser profile it is open in. The UI shows each Chrome profile on the route of the tunnel it uses and on the Apps page; Remove clears an entry, but a Chrome profile that still has the extension set to a tunnel re-registers within 5 minutes. The extension talks to porthole on port 2080; with a different `PORTHOLE_UI_PORT`, set the same number in **porthole port** at the bottom of the popup (the Apps page tells you when they differ). Its page bridge runs on `localhost` / `127.0.0.1` pages; only the porthole UI on that port gets its state or can change it; other local pages hear nothing unless they ask, and then learn only which port it is set to. After updating it, click Reload for the extension on `chrome://extensions` and reload open porthole tabs.
 
 ### Browser launch commands
 
@@ -123,16 +129,21 @@ For Chrome, Comet, Chromium, Brave and Arc the UI generates a command (macOS or 
 - Only proxy-aware applications are covered; there is no TUN or system-wide mode.
 - The Chrome extension and launch commands cover Chromium-family browsers only.
 - Single-user, local use; do not publish the ports.
+- The CLI hook supports zsh and bash on macOS and Linux; Windows is not supported.
 
 ## Development
 
 ```sh
+make lint            # gofmt + go vet
 make test            # Go tests in a container (T=./pkg R=TestName to narrow)
 make web             # UI tests and build into web/dist
 make ext-test        # extension unit tests
-make image           # build the production image
+make up              # build the image from this checkout and (re)start it
 make cli             # host CLI -> bin/porthole
+make dist            # release assets -> dist/
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the release steps and [SECURITY.md](SECURITY.md) for reporting vulnerabilities. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

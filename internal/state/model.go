@@ -5,7 +5,7 @@ package state
 import (
 	"time"
 
-	"porthole/internal/links"
+	"github.com/codecube01/porthole/internal/links"
 )
 
 // Source is where nodes come from. Raw is a secret and must never leave the

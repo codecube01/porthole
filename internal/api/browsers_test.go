@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"porthole/internal/state"
+	"github.com/codecube01/porthole/internal/state"
 )
 
 func (e *env) browsers() []state.BrowserBinding {

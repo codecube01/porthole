@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"porthole/internal/links"
-	"porthole/internal/state"
+	"github.com/codecube01/porthole/internal/links"
+	"github.com/codecube01/porthole/internal/state"
 )
 
 const uuid1 = "11111111-2222-3333-4444-555555555555"

@@ -14,16 +14,13 @@ import (
 	"sync"
 	"time"
 
-	"porthole/internal/health"
-	"porthole/internal/redact"
-	"porthole/internal/singbox"
-	"porthole/internal/state"
-	"porthole/internal/subs"
-	"porthole/web"
+	"github.com/codecube01/porthole/internal/health"
+	"github.com/codecube01/porthole/internal/redact"
+	"github.com/codecube01/porthole/internal/singbox"
+	"github.com/codecube01/porthole/internal/state"
+	"github.com/codecube01/porthole/internal/subs"
+	"github.com/codecube01/porthole/web"
 )
-
-// Version is reported by GET /api/meta.
-const Version = "0.1.0"
 
 // Core is the sing-box process as the API sees it. *singbox.Supervisor satisfies it.
 type Core interface {

@@ -5,8 +5,9 @@ import (
 	"net/http"
 	"strings"
 
-	"porthole/internal/snippets"
-	"porthole/internal/state"
+	"github.com/codecube01/porthole/internal/snippets"
+	"github.com/codecube01/porthole/internal/state"
+	"github.com/codecube01/porthole/internal/version"
 )
 
 func (s *Server) routesMisc(mux *http.ServeMux) {
@@ -15,7 +16,7 @@ func (s *Server) routesMisc(mux *http.ServeMux) {
 			"port_range":   fmt.Sprintf("%d-%d", s.cfg.Ports.From, s.cfg.Ports.To),
 			"ui_port":      s.cfg.UIPort,
 			"core_running": s.core.Running(),
-			"version":      Version,
+			"version":      version.String(),
 			"hook_seen_at": s.hookSeenAt(),
 		})
 	})

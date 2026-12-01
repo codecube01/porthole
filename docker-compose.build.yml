@@ -1,0 +1,9 @@
+# Build the image from this checkout: docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+# (or `make up`). A local tag keeps it apart from the published image.
+services:
+  porthole:
+    image: porthole:local
+    build:
+      context: .
+      args:
+        VERSION: ${VERSION:-dev}

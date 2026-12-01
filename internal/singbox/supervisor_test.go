@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"porthole/internal/redact"
+	"github.com/codecube01/porthole/internal/redact"
 )
 
 func needSingbox(t *testing.T) string {

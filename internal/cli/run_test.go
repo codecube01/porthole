@@ -91,3 +91,12 @@ func TestRunIP(t *testing.T) {
 		t.Errorf("html: %d %q", code, errb.String())
 	}
 }
+
+func TestRunVersion(t *testing.T) {
+	for _, args := range [][]string{{"version"}, {"--version"}} {
+		var out, errb bytes.Buffer
+		if code := Run(args, nil, &out, &errb); code != 0 || out.String() != "porthole dev\n" {
+			t.Errorf("%v: code %d out %q err %q", args, code, out.String(), errb.String())
+		}
+	}
+}

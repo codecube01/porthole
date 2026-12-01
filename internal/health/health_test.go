@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"porthole/internal/links"
-	"porthole/internal/singbox"
-	"porthole/internal/state"
+	"github.com/codecube01/porthole/internal/links"
+	"github.com/codecube01/porthole/internal/singbox"
+	"github.com/codecube01/porthole/internal/state"
 )
 
 func proxyPort(t *testing.T, h http.Handler) int {

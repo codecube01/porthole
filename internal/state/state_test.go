@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"porthole/internal/links"
+	"github.com/codecube01/porthole/internal/links"
 )
 
 func node(name, server string, port int) links.Node {

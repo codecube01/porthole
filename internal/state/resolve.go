@@ -3,7 +3,7 @@ package state
 import (
 	"fmt"
 
-	"porthole/internal/links"
+	"github.com/codecube01/porthole/internal/links"
 )
 
 // Resolve finds the node a reference points at in the current source data.

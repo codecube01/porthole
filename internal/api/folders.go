@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"porthole/internal/state"
+	"github.com/codecube01/porthole/internal/state"
 )
 
 // Headers the CLI sends when it acts for a project folder: the hook on a
