@@ -40,11 +40,14 @@ func (s *Store) Load() (State, error) {
 	if st.Folders == nil {
 		st.Folders = []FolderMark{}
 	}
+	if st.Sites == nil {
+		st.Sites = []Site{}
+	}
 	return st, nil
 }
 
 func empty() State {
-	return State{Version: 1, Sources: []Source{}, Profiles: []Profile{}, Browsers: []BrowserBinding{}, Folders: []FolderMark{}}
+	return State{Version: 1, Sources: []Source{}, Profiles: []Profile{}, Browsers: []BrowserBinding{}, Folders: []FolderMark{}, Sites: []Site{}}
 }
 
 // Save writes atomically (tmp file + rename) with mode 0600.

@@ -72,4 +72,9 @@ type State struct {
 	Profiles []Profile        `json:"profiles"`
 	Browsers []BrowserBinding `json:"browsers"`
 	Folders  []FolderMark     `json:"folders"`
+	// Sites are the PAC rules; SitesDefault is where other sites go ("" = direct).
+	Sites        []Site `json:"sites"`
+	SitesDefault string `json:"sites_default"`
+	// PACSeenAt is when /proxy.pac was last fetched (saved at most hourly).
+	PACSeenAt time.Time `json:"pac_seen_at"`
 }

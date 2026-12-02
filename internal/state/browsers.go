@@ -16,7 +16,7 @@ const MaxBrowserLabel = 64
 
 // CheckBrowserBinding validates one binding from the extension: a label of
 // 1..MaxBrowserLabel characters without control characters, and a profile
-// that is "" (direct) or a profile name. The profile may not exist (yet).
+// that is "" (direct), BySites or a profile name. The profile may not exist (yet).
 func CheckBrowserBinding(b BrowserBinding) error {
 	if b.Label == "" || strings.TrimSpace(b.Label) != b.Label {
 		return fmt.Errorf("browser label must be non-empty and trimmed")
@@ -24,7 +24,7 @@ func CheckBrowserBinding(b BrowserBinding) error {
 	if !utf8.ValidString(b.Label) || utf8.RuneCountInString(b.Label) > MaxBrowserLabel || strings.IndexFunc(b.Label, unicode.IsControl) >= 0 {
 		return fmt.Errorf("browser label must be at most %d characters, no control characters", MaxBrowserLabel)
 	}
-	if b.Profile != "" && !slugRe.MatchString(b.Profile) {
+	if b.Profile != "" && b.Profile != BySites && !slugRe.MatchString(b.Profile) {
 		return fmt.Errorf("browser %q: bad profile %q", b.Label, b.Profile)
 	}
 	return nil
@@ -82,11 +82,12 @@ func (st *State) NoteBrowser(b BrowserBinding, max int) {
 	}
 }
 
-// PruneBrowsers drops bindings whose profile no longer exists (direct ones stay).
+// PruneBrowsers drops bindings whose profile no longer exists (direct and
+// by-sites ones stay).
 func (st *State) PruneBrowsers() {
 	out := st.Browsers[:0]
 	for _, b := range st.Browsers {
-		if b.Profile == "" || st.hasProfile(b.Profile) {
+		if b.Profile == "" || b.Profile == BySites || st.hasProfile(b.Profile) {
 			out = append(out, b)
 		}
 	}
