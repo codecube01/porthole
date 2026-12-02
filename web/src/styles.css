@@ -86,12 +86,6 @@ code { font-family: var(--mono); font-size: .88em; background: var(--code-bg); p
 .brand-mark::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
 .brand-name { font-size: var(--t-m); font-weight: 700; letter-spacing: -0.02em; }
 .utility { margin-left: auto; display: flex; align-items: center; gap: 8px 18px; min-width: 0; }
-.logs-link {
-  background: none; border: 0; padding: 4px 0; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--muted);
-  border-bottom: 2px solid transparent;
-}
-.logs-link:hover { color: var(--ink); }
-.logs-link[aria-current='page'] { color: var(--ink); border-bottom-color: var(--brass); }
 .engine { display: flex; align-items: center; gap: 8px; font-size: var(--t-xs); color: var(--muted); min-width: 0; }
 .engine.bad { color: var(--port); }
 .engine .linklike { color: inherit; text-align: left; }
@@ -141,11 +135,33 @@ code { font-family: var(--mono); font-size: .88em; background: var(--code-bg); p
 .stage-s.todo { color: var(--muted); }
 .stage.blocked:not([aria-current='step']) .stage-t, .stage.blocked:not([aria-current='step']) .stage-n { opacity: .55; }
 .stage.blocked .stage-s { font-style: italic; }
+/* Sites and Logs: same row, after a divider, lighter — optional pages, not steps */
+.path { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1.6fr); }
+.path-extra {
+  position: relative; list-style: none; margin: 0; padding: 20px 0 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.path-extra::before {
+  content: ''; position: absolute; left: 0; top: 34px; bottom: 18px; width: 1px; background: var(--line-strong);
+}
+.tab-extra {
+  flex: 1; min-width: 0; display: block; text-align: left; background: none; border: 0;
+  border-bottom: 3px solid var(--line); padding: 12px 12px 14px 20px; cursor: pointer;
+}
+.tab-extra .stage-t { font-size: 15px; font-weight: 600; color: var(--muted); }
+.tab-extra:hover .stage-t { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.tab-extra[aria-current='page'] { border-bottom-color: var(--brass); }
+.tab-extra[aria-current='page'] .stage-t { color: var(--ink); }
 @media (max-width: 760px) {
   .path-wrap { padding: 0 16px; }
+  .path { grid-template-columns: minmax(0, 1fr); }
   .path ol { grid-template-columns: minmax(0, 1fr); padding-top: 4px; }
   .stage, .path li + li .stage { padding: 10px 0; border-bottom-width: 1px; }
   .stage[aria-current='step'] { border-bottom-width: 3px; }
+  .path-extra { padding-top: 0; }
+  .path-extra::before { display: none; }
+  .tab-extra { padding: 10px 12px 10px 0; border-bottom-width: 1px; }
+  .tab-extra[aria-current='page'] { border-bottom-width: 3px; }
 }
 
 /* ---------- next step (end of every page) ---------- */

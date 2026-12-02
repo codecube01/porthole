@@ -12,6 +12,8 @@ const responses: Record<string, unknown> = {
   '/api/profiles': [],
   '/api/sources': [],
   '/api/browsers': [],
+  '/api/logs': { lines: [] },
+  '/api/sites': { sites: [], default: '', pac_url: 'http://127.0.0.1:2080/proxy.pac', pac_seen_at: '' },
 }
 
 beforeEach(() => {
@@ -54,6 +56,51 @@ describe('language switch', () => {
   })
 })
 
+describe('navigation', () => {
+  const tabsOf = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLButtonElement>('nav.path button'))
+
+  it('has three numbered steps, then Sites and Logs as plain tabs', async () => {
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const root = await mount(el)
+    const steps = Array.from(el.querySelectorAll('nav.path .stage .stage-t')).map((s) => s.textContent)
+    expect(steps).toEqual(['Step 1: Keys', 'Step 2: Tunnels', 'Step 3: Apps'])
+    const extra = Array.from(el.querySelectorAll<HTMLButtonElement>('nav.path .tab-extra'))
+    expect(extra.map((b) => b.querySelector('.stage-t')?.textContent)).toEqual(['Sites', 'Logs'])
+    for (const b of extra) {
+      expect(b.classList.contains('stage')).toBe(false)
+      expect(b.querySelector('.stage-n')).toBeNull()
+      expect(b.textContent).not.toContain('Step')
+    }
+    expect(tabsOf(el)).toHaveLength(5)
+    expect(el.querySelector('.logs-link')).toBeNull()
+
+    await act(async () => extra[0].click())
+    expect(extra[0].getAttribute('aria-current')).toBe('page')
+    expect(el.querySelector('nav.path [aria-current="step"]')).toBeNull()
+    expect(el.querySelector('h1')?.textContent).toBe('Sites')
+
+    await act(async () => extra[1].click())
+    expect(extra[1].getAttribute('aria-current')).toBe('page')
+    expect(extra[0].getAttribute('aria-current')).toBeNull()
+    await act(async () => root.unmount())
+  })
+
+  it('the "Proxy engine stopped" button opens the Logs tab', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+      const body = path === '/api/meta' ? { ...(responses['/api/meta'] as object), core_running: false } : (responses[path] ?? {})
+      return new Response(JSON.stringify(body), { status: 200 })
+    }))
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const root = await mount(el)
+    await act(async () => el.querySelector<HTMLButtonElement>('.engine .linklike')!.click())
+    const logs = tabsOf(el).find((b) => b.textContent?.includes('Logs'))!
+    expect(logs.getAttribute('aria-current')).toBe('page')
+    await act(async () => root.unmount())
+  })
+})
+
 describe('Connect page', () => {
   const profile = {
     name: 'work', ports: [1080], mode: 'node', nodes: [], expected_ip: [], no_proxy: [], launch: {}, warnings: [],
@@ -85,7 +132,6 @@ describe('Connect page', () => {
     const root = await mount(el)
     const stages = Array.from(el.querySelectorAll<HTMLButtonElement>('.stage .stage-t')).map((b) => b.textContent)
     expect(stages).toEqual(['Step 1: Keys', 'Step 2: Tunnels', 'Step 3: Apps'])
-    expect(el.querySelector('.logs-link')?.textContent).toBe('Logs')
 
     const buttons = Array.from(el.querySelectorAll<HTMLButtonElement>('.item-actions .btn')).filter((b) => b.textContent?.startsWith('Connect'))
     expect(buttons).toHaveLength(2)

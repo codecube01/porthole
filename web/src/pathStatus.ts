@@ -2,7 +2,7 @@
 // one-line live status. Pure: everything comes in as data.
 import { bindingsFor } from './browsers'
 import type { Dict } from './i18n'
-import type { BrowserBinding, FolderMark, Profile, Source } from './types'
+import type { BrowserBinding, FolderMark, Profile, SitesView, Source } from './types'
 
 export type StageId = 'Keys' | 'Tunnels' | 'Apps'
 
@@ -23,6 +23,8 @@ export interface SetupData {
   /** Tunnels named by folders linked in this browser whose .porthole could be read. */
   browserFolders?: string[]
   hookSeenAt: string
+  /** GET /api/sites; null until loaded. */
+  sites?: SitesView | null
 }
 
 type GroupData = Pick<SetupData, 'browsers' | 'folders' | 'hookSeenAt' | 'browserFolders'>
@@ -99,4 +101,21 @@ export function pathStatus(d: SetupData, selected: string, t: Dict, now: number 
       : { done: false, blocked: false, text: n.appsNone, tone: 'todo' }
   }
   return { Keys: keys, Tunnels: tunnels, Apps: apps }
+}
+
+/** "In use" on the Sites tab: the PAC was fetched within this. */
+export const PAC_IN_USE_MS = 7 * 86_400_000
+
+/** True when the PAC was fetched within PAC_IN_USE_MS. */
+export function pacInUse(v: SitesView | null, now: number = Date.now()): boolean {
+  const at = v?.pac_seen_at ? Date.parse(v.pac_seen_at) : NaN
+  return !Number.isNaN(at) && now - at < PAC_IN_USE_MS
+}
+
+/** The Sites tab's one-line status: "Not set up", "3 sites", "3 sites · in use"; "" while loading. */
+export function sitesStatus(v: SitesView | null, t: Dict, now: number = Date.now()): string {
+  if (!v) return ''
+  const n = v.sites.length
+  if (n === 0) return t.nav.sitesNone
+  return pacInUse(v, now) ? t.nav.sitesInUse(n) : t.nav.sitesCount(n)
 }

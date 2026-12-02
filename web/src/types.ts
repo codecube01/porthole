@@ -129,3 +129,18 @@ export interface FolderMark {
   seen_at: string
   source: string
 }
+
+/** A site rule: the domain and its subdomains go through the tunnel `profile`. */
+export interface SiteRule {
+  domain: string
+  profile: string
+}
+
+/** GET /api/sites. `default` is where other sites go: "" = direct, else a tunnel. */
+export interface SitesView {
+  sites: SiteRule[]
+  default: string
+  pac_url: string
+  /** When the PAC was last fetched (RFC3339), "" if never. */
+  pac_seen_at: string
+}

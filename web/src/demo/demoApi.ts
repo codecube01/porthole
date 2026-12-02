@@ -1,7 +1,7 @@
 // A fake portholed API for demo.html: made-up keys and tunnels so the real UI
 // can be shown (screenshots, docs) without any proxy or secret behind it.
 // Addresses are from the documentation ranges (RFC 5737) and example.com.
-import type { BrowserBinding, BrowserInfo, ConnGroup, ConnHost, FolderMark, Profile, ProfileConns, Snippets, Source, Status } from '../types'
+import type { BrowserBinding, BrowserInfo, ConnGroup, ConnHost, FolderMark, Profile, ProfileConns, SitesView, Snippets, Source, Status } from '../types'
 
 const ago = (sec: number) => new Date(Date.now() - sec * 1000).toISOString()
 
@@ -123,6 +123,18 @@ const logs = () => ({
   ],
 })
 
+const sites = (): SitesView => ({
+  sites: [
+    { domain: 'acme.example', profile: 'client-acme' },
+    { domain: 'acme-cdn.example', profile: 'client-acme' },
+    { domain: 'github.com', profile: 'work' },
+    { domain: 'npmjs.org', profile: 'work' },
+  ],
+  default: '',
+  pac_url: 'http://127.0.0.1:2080/proxy.pac',
+  pac_seen_at: ago(120),
+})
+
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
 }
@@ -136,6 +148,7 @@ export async function demoFetch(input: RequestInfo | URL, init?: RequestInit): P
   const profile = parts[1] === 'profiles' && parts[2] ? profiles().find((x) => x.name === parts[2]) : undefined
 
   if (method !== 'GET') {
+    if (p === '/api/sites') return json(sites())
     if (profile && parts[3] === 'check') return json(profile.status)
     if (profile) return json(profile)
     return json({})
@@ -148,6 +161,7 @@ export async function demoFetch(input: RequestInfo | URL, init?: RequestInit): P
     case '/api/browsers-list': return json(browserList)
     case '/api/folders': return json(folders())
     case '/api/logs': return json(logs())
+    case '/api/sites': return json(sites())
   }
   if (profile) {
     const port = profile.ports[0]

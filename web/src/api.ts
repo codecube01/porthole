@@ -1,5 +1,5 @@
 import type {
-  BrowserBinding, BrowserInfo, FolderMark, LaunchPrefs, Meta, OS, Profile, ProfileConns, ProfileInput, Snippets, Source, Status,
+  BrowserBinding, BrowserInfo, FolderMark, LaunchPrefs, Meta, OS, Profile, ProfileConns, ProfileInput, SiteRule, SitesView, Snippets, Source, Status,
 } from './types'
 
 export class ApiError extends Error {
@@ -63,3 +63,7 @@ export const getMeta = () => request<Meta>('GET', '/api/meta')
 export const getBrowserList = () => request<BrowserInfo[]>('GET', '/api/browsers-list')
 export const getFolders = () => request<FolderMark[]>('GET', '/api/folders')
 export const forgetTerminalFolder = (path: string) => request<{ deleted: string }>('DELETE', `/api/folders?path=${enc(path)}`)
+
+export const getSites = () => request<SitesView>('GET', '/api/sites')
+/** Replaces the whole rule set; domains may be raw input (the server normalizes them). */
+export const saveSites = (sites: SiteRule[], def: string) => request<SitesView>('PUT', '/api/sites', { sites, default: def })

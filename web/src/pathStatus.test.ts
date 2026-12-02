@@ -2,8 +2,8 @@ import { isValidElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { DICTS } from './i18n'
-import { appGroups, pathStatus, type SetupData } from './pathStatus'
-import type { Profile, Source } from './types'
+import { appGroups, pathStatus, sitesStatus, type SetupData } from './pathStatus'
+import type { Profile, SitesView, Source } from './types'
 
 const en = DICTS.en
 const ru = DICTS.ru
@@ -124,5 +124,21 @@ describe('rename: no porthole "profile" left in the UI copy', () => {
   it('ru', () => {
     const left = strings(DICTS.ru).filter((s) => /профил/i.test(s.replace(/профил[а-я]* (браузера|Chrome)|(этот|этом|отдельный) профиль/gi, '')))
     expect(left).toEqual([])
+  })
+})
+
+describe('Sites tab status', () => {
+  const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ domain: `s${i}.example.com`, profile: 'work' }))
+  const view = (n: number, seen: string): SitesView => ({ sites: rows(n), default: '', pac_url: 'http://127.0.0.1:2080/proxy.pac', pac_seen_at: seen })
+  const daysAgo = (d: number) => new Date(NOW - d * 86_400_000).toISOString()
+  it('says whether rules exist and the PAC was fetched this week', () => {
+    expect(sitesStatus(null, en, NOW)).toBe('')
+    expect(sitesStatus(view(0, ''), en, NOW)).toBe('Not set up')
+    expect(sitesStatus(view(3, ''), en, NOW)).toBe('3 sites')
+    expect(sitesStatus(view(1, ''), en, NOW)).toBe('1 site')
+    expect(sitesStatus(view(3, daysAgo(2)), en, NOW)).toBe('3 sites · in use')
+    expect(sitesStatus(view(3, daysAgo(8)), en, NOW)).toBe('3 sites')
+    expect(sitesStatus(view(0, daysAgo(1)), en, NOW)).toBe('Not set up')
+    expect(sitesStatus(view(3, daysAgo(2)), ru, NOW)).toBe('3 сайта · используется')
   })
 })
