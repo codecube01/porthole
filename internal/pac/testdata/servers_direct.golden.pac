@@ -9,12 +9,21 @@ function FindProxyForURL(url, host) {
   // porthole's own nodes and subscriptions: Docker Desktop sends container
   // traffic through this file too, so these must not loop into a tunnel
   if (host === "2001:db8::5" ||
+      host === "203.0.113.10" ||
       host === "203.0.113.7" ||
+      host === "203.0.113.8" ||
+      host === "203.0.113.9" ||
       host === "[2001:db8::5]" ||
       host === "bound.example.net" ||
       host === "cached.example.net" ||
+      host === "cdn.example.com" ||
+      host === "h2a.example.com" ||
+      host === "h2b.example.com" ||
+      host === "hu.example.com" ||
       host === "node.example.net" ||
-      host === "sub.example.org") return "DIRECT";
+      host === "sni.example.com" ||
+      host === "sub.example.org" ||
+      host === "ws.example.com") return "DIRECT";
   // site rules, most specific (longest) domain first
   if (host === "example.net" || dnsDomainIs(host, ".example.net")) return "PROXY 127.0.0.1:1081";
   return "PROXY 127.0.0.1:1082";

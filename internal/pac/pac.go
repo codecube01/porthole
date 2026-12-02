@@ -3,12 +3,14 @@
 package pac
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"sort"
 	"strconv"
 	"strings"
 
+	"github.com/codecube01/porthole/internal/links"
 	"github.com/codecube01/porthole/internal/state"
 )
 
@@ -86,7 +88,10 @@ func proxy(port int) string {
 
 // ownHosts are the hosts porthole itself connects to: every node server (of
 // the sources and the profiles' cached copies) and every subscription URL's
-// host. Only the host is used; the rest of a subscription URL is a secret.
+// host, plus the names a node's connection carries (TLS server name, which
+// for Reality is some other site, and transport Host headers): Docker Desktop
+// routes a container's TLS by its SNI. Only the host is used; the rest of a
+// subscription URL is a secret.
 // Sorted, lower-cased, unique; IPv6 addresses also in their bracketed form.
 func ownHosts(st state.State) []string {
 	set := map[string]bool{}
@@ -101,9 +106,15 @@ func ownHosts(st state.State) []string {
 			set["["+h+"]"] = true
 		}
 	}
+	node := func(n links.Node) {
+		add(n.Server)
+		for _, h := range outboundHosts(n.Outbound) {
+			add(h)
+		}
+	}
 	for _, src := range st.Sources {
 		for _, n := range src.Nodes {
-			add(n.Server)
+			node(n)
 		}
 		if src.Kind == "subscription" {
 			if u, err := url.Parse(strings.TrimSpace(src.Raw)); err == nil {
@@ -113,7 +124,7 @@ func ownHosts(st state.State) []string {
 	}
 	for _, p := range st.Profiles {
 		for _, n := range p.Cached {
-			add(n.Server)
+			node(n)
 		}
 	}
 	out := make([]string, 0, len(set))
@@ -121,5 +132,32 @@ func ownHosts(st state.State) []string {
 		out = append(out, h)
 	}
 	sort.Strings(out)
+	return out
+}
+
+// outboundHosts are the host names in a node's sing-box outbound besides its
+// server: tls.server_name and the transport's Host (ws headers.Host,
+// httpupgrade host, http host list).
+func outboundHosts(raw json.RawMessage) []string {
+	var o struct {
+		TLS struct {
+			ServerName string `json:"server_name"`
+		} `json:"tls"`
+		Transport struct {
+			Host    json.RawMessage   `json:"host"`
+			Headers map[string]string `json:"headers"`
+		} `json:"transport"`
+	}
+	if len(raw) == 0 || json.Unmarshal(raw, &o) != nil {
+		return nil
+	}
+	out := []string{o.TLS.ServerName, o.Transport.Headers["Host"]}
+	var one string
+	var many []string
+	if json.Unmarshal(o.Transport.Host, &one) == nil {
+		out = append(out, one)
+	} else if json.Unmarshal(o.Transport.Host, &many) == nil {
+		out = append(out, many...)
+	}
 	return out
 }

@@ -68,3 +68,11 @@ test("porthole's own node servers and subscription hosts go direct (no loop thro
   assert.equal(route("x.node.example.net"), A);
   assert.equal(route("other.example.org"), B);
 });
+
+test("node TLS names and transport hosts go direct too (Docker Desktop routes by SNI, e.g. Reality)", () => {
+  const route = load("servers_direct");
+  for (const h of ["sni.example.com", "cdn.example.com", "ws.example.com", "h2a.example.com", "h2b.example.com", "hu.example.com", "203.0.113.8"]) {
+    assert.equal(route(h), "DIRECT", h);
+  }
+  assert.equal(route("www.example.com"), "PROXY 127.0.0.1:1082");
+});

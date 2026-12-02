@@ -1,6 +1,7 @@
 package pac
 
 import (
+	"encoding/json"
 	"flag"
 	"os"
 	"path/filepath"
@@ -51,6 +52,10 @@ func serversState() state.State {
 				{Name: "n2", Server: "203.0.113.7", Port: 8443},
 				{Name: "n3", Server: "bound.example.net", Port: 443},
 				{Name: "dup", Server: "node.example.net", Port: 8443},
+				{Name: "reality", Server: "node.example.net", Port: 443, Outbound: json.RawMessage(`{"type":"vless","tls":{"enabled":true,"server_name":"sni.example.com","reality":{"enabled":true}}}`)},
+				{Name: "ws", Server: "203.0.113.8", Port: 443, Outbound: json.RawMessage(`{"type":"vless","tls":{"server_name":"cdn.example.com"},"transport":{"type":"ws","headers":{"Host":"ws.example.com"}}}`)},
+				{Name: "h2", Server: "203.0.113.9", Port: 443, Outbound: json.RawMessage(`{"type":"trojan","transport":{"type":"http","host":["h2a.example.com","h2b.example.com"]}}`)},
+				{Name: "hu", Server: "203.0.113.10", Port: 443, Outbound: json.RawMessage(`{"type":"vless","transport":{"type":"httpupgrade","host":"hu.example.com"}}`)},
 			}},
 			{ID: "s2", Kind: "subscription", Raw: "https://sub.example.org/api/v1/client/subscribe?token=SECRET123", Nodes: []links.Node{}},
 			{ID: "s3", Kind: "wireguard", Raw: "[Interface]\nPrivateKey = SECRET", Nodes: []links.Node{{Name: "wg", Server: "2001:db8::5", Port: 51820}}},
