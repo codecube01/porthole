@@ -4,6 +4,8 @@
 // time means the extension isn't installed in this browser profile (or this
 // tab was open before it was installed).
 
+import { BY_SITES } from './browsers'
+
 export interface ExtState {
   label: string
   /** Profile this browser profile goes through; "" = direct. */
@@ -134,4 +136,20 @@ export function nextExtView(prev: ExtView, s: ExtState): ExtView {
   if (typeof prev === 'object') return prev
   if (s.label || s.profile) return { label: s.label, profile: s.profile }
   return 'unresponsive'
+}
+
+/**
+ * After a Sites change: if the extension in this browser profile is on By
+ * Sites, set it again — it then fetches the new PAC revision, so Chrome loads
+ * the changed rules now instead of from its cache. Other Chrome profiles catch
+ * up at the extension's next check-in (5 min). Best effort, never throws.
+ */
+export async function refreshBySites(win: BridgeWindow = window as unknown as BridgeWindow): Promise<void> {
+  const br = createBridge(win)
+  try {
+    const s = await br.hello()
+    if (s && !s.error && s.profile === BY_SITES) await br.set(BY_SITES)
+  } finally {
+    br.close()
+  }
 }

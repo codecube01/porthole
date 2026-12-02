@@ -1,6 +1,8 @@
 package api
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"net/http"
@@ -28,11 +30,15 @@ func (s *Server) sitesView() map[string]any {
 	if sites == nil {
 		sites = []state.Site{}
 	}
+	sum := sha256.Sum256([]byte(pac.Generate(st)))
 	return map[string]any{
 		"sites":       sites,
 		"default":     st.SitesDefault,
 		"pac_url":     fmt.Sprintf("http://127.0.0.1:%d/proxy.pac", s.cfg.UIPort),
 		"pac_seen_at": seen,
+		// changes with the PAC's content; the extension adds it to the PAC URL
+		// (?r=) so that Chrome, which caches the file, fetches it again
+		"pac_rev": hex.EncodeToString(sum[:6]),
 	}
 }
 

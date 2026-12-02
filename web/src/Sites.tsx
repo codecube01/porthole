@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { ApiError, saveSites } from './api'
+import { refreshBySites } from './bridge'
 import { BY_SITES } from './browsers'
 import { CopyLine } from './Copy'
 import { friendlyError } from './errors'
@@ -19,6 +20,7 @@ function TunnelGroup({ profile, port, domains, all, save }: {
   const [draft, setDraft] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const errId = useId()
 
   const run = async (next: SiteRule[], clear: boolean) => {
@@ -39,11 +41,18 @@ function TunnelGroup({ profile, port, domains, all, save }: {
       <div className="site-group-head">
         <span className="site-group-name mono">{profile}</span>
         {port ? <span className="note">127.0.0.1:{port}</span> : null}
-        {domains.length > 0 && (
-          <button type="button" className="btn quiet danger push" disabled={busy}
-            onClick={() => void run(all.filter((r) => r.profile !== profile), false)}>{s.removeAll}</button>
+        {domains.length > 0 && !confirming && (
+          <button type="button" className="btn quiet danger push" disabled={busy} onClick={() => setConfirming(true)}>{s.removeAll}</button>
         )}
       </div>
+      {confirming && (
+        <div className="confirm" role="group" aria-label={t.common.confirmDelete}>
+          <span>{s.removeAllAsk(domains.length, profile)}</span>
+          <button type="button" className="btn danger" disabled={busy}
+            onClick={() => { setConfirming(false); void run(all.filter((r) => r.profile !== profile), false) }}>{s.removeAllYes(domains.length)}</button>
+          <button type="button" className="btn quiet" onClick={() => setConfirming(false)}>{s.removeAllKeep}</button>
+        </div>
+      )}
       <form className="site-chips" onSubmit={add}>
         {domains.length === 0 && <span className="note">{s.noneYet}</span>}
         {domains.map((d) => (
@@ -92,6 +101,7 @@ export function Sites({ data, profiles, browsers, onChanged }: {
       const next = await saveSites(sites, def)
       setView(next)
       onChanged()
+      void refreshBySites() // this Chrome profile on By Sites: load the new rules now
       return null
     } catch (e) {
       return friendlyError(e instanceof ApiError || e instanceof Error ? e.message : String(e), t)

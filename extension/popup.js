@@ -1,6 +1,6 @@
 import {
   applyChoice, applyReconcile, fetchProfiles, sendSignal, getUiPort, parseUiPort, unreachableText, DEFAULT_UI_PORT,
-  latestGuard, restoreProxy, BY_SITES,
+  latestGuard, restoreProxy, fetchPacRev, BY_SITES,
 } from "./lib.mjs";
 
 const labelEl = document.getElementById("label");
@@ -34,8 +34,9 @@ async function choose(value) {
   }
   try {
     const port = current.uiPort;
+    const rev = value === BY_SITES ? await fetchPacRev(port).catch(() => "") : "";
     const r = await applyChoice(chrome, current.sel, { profile: value, label }, current.profiles,
-      (l, p) => sendSignal(port, l, p), port);
+      (l, p) => sendSignal(port, l, p), port, rev);
     if (r.error) {
       show(r.error === "no-ports" ? `tunnel ${value} has no ports` : `Error: ${r.error}`, "err");
       return;
@@ -72,7 +73,7 @@ const loads = latestGuard();
 
 async function main() {
   const n = loads.next();
-  const sel = await chrome.storage.local.get(["label", "profile", "port"]);
+  const sel = await chrome.storage.local.get(["label", "profile", "port", "pacRev"]);
   const uiPort = await getUiPort(chrome);
   if (!loads.isLatest(n)) return;
   current.sel = sel;
@@ -137,7 +138,7 @@ async function savePort() {
   else await chrome.storage.local.set({ uiPort: port });
   await main();
   // By Sites reads the PAC from the UI port: follow the move.
-  await restoreProxy(current.sel, chrome, port);
+  await restoreProxy(current.sel, chrome, port, await fetchPacRev(port).catch(() => undefined));
   // Register this Chrome profile with the porthole on the new port right away.
   if (current.sel.label) sendSignal(port, current.sel.label, current.sel.profile).catch(() => {});
 }

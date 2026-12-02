@@ -141,6 +141,8 @@ export interface SitesView {
   sites: SiteRule[]
   default: string
   pac_url: string
+  /** Changes with the PAC's content (the extension puts it in the PAC URL). */
+  pac_rev?: string
   /** When the PAC was last fetched (RFC3339), "" if never. */
   pac_seen_at: string
 }

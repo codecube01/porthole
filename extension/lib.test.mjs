@@ -339,7 +339,7 @@ test("applyChoice by sites sets the PAC from the UI port and signals @sites", as
   assert.deepEqual(c.log, [
     ["set", { mode: "pac_script", pacScript: { url: "http://127.0.0.1:2180/proxy.pac", mandatory: false } }],
     ["badge", "SIT"],
-    ["store", { label: "a", profile: BY_SITES, port: null }],
+    ["store", { label: "a", profile: BY_SITES, port: null, pacRev: "" }],
   ]);
   assert.deepEqual(sig, [["a", BY_SITES]]);
 });
@@ -375,4 +375,51 @@ test("restoreProxy re-applies direct and By Sites (after a reload or a port chan
   assert.equal(await restoreProxy({}, c3, 2080), false); // never chosen: leave Chrome's own setting
   assert.equal(await restoreProxy({ label: "a", profile: "office", port: 1080 }, c3, 2080), false);
   assert.deepEqual(c3.log, []);
+});
+
+test("restoreProxy leaves Chrome alone when only a label was saved (no route ever picked)", async () => {
+  const c = fakeChrome2();
+  assert.equal(await restoreProxy({ label: "a" }, c, 2080), false);
+  assert.deepEqual(c.log, []);
+  const c2 = fakeChrome2();
+  assert.equal(await restoreProxy({ label: "a", profile: null }, c2, 2080), true); // an explicit Direct
+  assert.deepEqual(c2.log[0], ["set", { mode: "direct" }]);
+});
+
+import { fetchPacRev } from "./lib.mjs";
+
+test("chromeProxyValue puts the PAC revision in the URL so Chrome refetches after a change", () => {
+  assert.equal(chromeProxyValue({ profile: BY_SITES, port: null }, 2080, "a1b2c3d4e5f6").pacScript.url,
+    "http://127.0.0.1:2080/proxy.pac?r=a1b2c3d4e5f6");
+  assert.equal(chromeProxyValue({ profile: BY_SITES, port: null }, 2080, "").pacScript.url, "http://127.0.0.1:2080/proxy.pac");
+});
+
+test("fetchPacRev reads pac_rev from /api/sites and accepts hex only", async () => {
+  const reply = (v) => async (u) => { assert.equal(u, "http://127.0.0.1:2180/api/sites"); return { ok: true, json: async () => v }; };
+  assert.equal(await fetchPacRev(2180, reply({ pac_rev: "a1b2c3d4e5f6" })), "a1b2c3d4e5f6");
+  assert.equal(await fetchPacRev(2180, reply({ pac_rev: "x&y=1" })), "");
+  assert.equal(await fetchPacRev(2180, reply({})), "");
+  await assert.rejects(fetchPacRev(2180, async () => ({ ok: false, status: 500 })));
+});
+
+test("applyChoice and restoreProxy use and remember the revision for By Sites", async () => {
+  const c = fakeChrome2();
+  await applyChoice(c, { label: "a" }, { profile: BY_SITES }, PROFILES, async () => {}, 2080, "abc123");
+  assert.equal(c.log[0][1].pacScript.url, "http://127.0.0.1:2080/proxy.pac?r=abc123");
+  assert.deepEqual(c.log[2], ["store", { label: "a", profile: BY_SITES, port: null, pacRev: "abc123" }]);
+  const c2 = fakeChrome2();
+  await restoreProxy({ label: "a", profile: BY_SITES, pacRev: "old" }, c2, 2080, "new1");
+  assert.equal(c2.log[0][1].pacScript.url, "http://127.0.0.1:2080/proxy.pac?r=new1");
+  assert.deepEqual(c2.log[1], ["store", { pacRev: "new1" }]);
+  const c3 = fakeChrome2();
+  await restoreProxy({ label: "a", profile: BY_SITES, pacRev: "old" }, c3, 2080);
+  assert.equal(c3.log[0][1].pacScript.url, "http://127.0.0.1:2080/proxy.pac?r=old");
+});
+
+test("the bridge fetches the revision when the page asks for By Sites", async () => {
+  const c = fakeChrome2({ label: "a" });
+  const deps = { chrome: c, origin: "http://127.0.0.1:2080", port: 2080, fetchProfiles: async () => PROFILES,
+    fetchPacRev: async () => "fff000", signal: async () => {} };
+  await handleBridge({ kind: "bridge-set", profile: BY_SITES }, deps);
+  assert.equal(c.log[0][1].pacScript.url, "http://127.0.0.1:2080/proxy.pac?r=fff000");
 });

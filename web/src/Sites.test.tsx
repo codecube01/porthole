@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { HELLO_TIMEOUT_MS } from './bridge'
 import { LangProvider } from './lang'
 import { Sites } from './Sites'
 import type { BrowserBinding, Profile, SitesView } from './types'
@@ -165,5 +166,62 @@ describe('Sites page', () => {
     expect(group('client-acme')).toBeTruthy()
     expect(chips('client-acme')).toEqual([])
     expect(puts).toHaveLength(0)
+  })
+})
+
+describe('Sites page and the extension', () => {
+  it('after a change, asks this Chrome profile’s extension to reload the PAC when it is on By Sites', async () => {
+    await act(async () => { await new Promise((r) => setTimeout(r, HELLO_TIMEOUT_MS + 50)) }) // earlier tests' bridges time out first
+    const sets: unknown[] = []
+    const ext = (e: MessageEvent) => {
+      if (e.data?.source !== 'porthole-page') return
+      if (e.data.type === 'set') sets.push(e.data.profile)
+      const data = { source: 'porthole-ext', type: 'state', installed: true, label: 'Work', profile: '@sites' }
+      setTimeout(() => window.dispatchEvent(new MessageEvent('message', { data, origin: location.origin, source: window })), 0)
+    }
+    window.addEventListener('message', ext)
+    stubFetch()
+    await render()
+    await addSite('work', 'example.org')
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
+    expect(sets).toEqual(['@sites'])
+    window.removeEventListener('message', ext)
+  })
+
+  it('leaves the extension alone when this Chrome profile uses a tunnel', async () => {
+    await act(async () => { await new Promise((r) => setTimeout(r, HELLO_TIMEOUT_MS + 50)) }) // earlier tests' bridges time out first
+    const sets: unknown[] = []
+    const ext = (e: MessageEvent) => {
+      if (e.data?.source !== 'porthole-page') return
+      if (e.data.type === 'set') sets.push(e.data.profile)
+      const data = { source: 'porthole-ext', type: 'state', installed: true, label: 'Work', profile: 'work' }
+      setTimeout(() => window.dispatchEvent(new MessageEvent('message', { data, origin: location.origin, source: window })), 0)
+    }
+    window.addEventListener('message', ext)
+    stubFetch()
+    await render()
+    await addSite('work', 'example.org')
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
+    expect(sets).toEqual([])
+    window.removeEventListener('message', ext)
+  })
+})
+
+describe('Remove all', () => {
+  it('asks first, then removes the tunnel’s sites', async () => {
+    stubFetch()
+    await render()
+    const btn = Array.from(group('client-acme').querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent === 'Remove all')!
+    await act(async () => btn.click())
+    expect(puts).toHaveLength(0)
+    expect(group('client-acme').querySelector('.confirm')?.textContent).toContain('Remove all 2 sites of client-acme?')
+    const keep = Array.from(group('client-acme').querySelectorAll<HTMLButtonElement>('.confirm button')).find((b) => b.textContent === 'Keep them')!
+    await act(async () => keep.click())
+    expect(group('client-acme').querySelector('.confirm')).toBeNull()
+    expect(puts).toHaveLength(0)
+    await act(async () => Array.from(group('client-acme').querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent === 'Remove all')!.click())
+    await act(async () => Array.from(group('client-acme').querySelectorAll<HTMLButtonElement>('.confirm button')).find((b) => b.textContent === 'Remove 2 sites')!.click())
+    expect(puts).toHaveLength(1)
+    expect(puts[0].sites.map((s) => s.domain)).toEqual(['github.com'])
   })
 })

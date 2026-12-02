@@ -60,9 +60,14 @@ export const BY_SITES = "@sites";
 
 // The chrome.proxy value for a decided choice: true direct (ignoring any system
 // proxy or PAC), the PAC served on the UI port, or the tunnel's port.
-export function chromeProxyValue(d, uiPort) {
+// rev: the PAC's revision (/api/sites pac_rev). Chrome caches the PAC; a new
+// URL (?r=) after a rule change makes it fetch the file again.
+export function chromeProxyValue(d, uiPort, rev = "") {
   if (d.profile === null) return { mode: "direct" };
-  if (d.profile === BY_SITES) return { mode: "pac_script", pacScript: { url: `${apiBase(uiPort)}/proxy.pac`, mandatory: false } };
+  if (d.profile === BY_SITES) {
+    const url = `${apiBase(uiPort)}/proxy.pac${rev ? `?r=${rev}` : ""}`;
+    return { mode: "pac_script", pacScript: { url, mandatory: false } };
+  }
   return proxyValue(d.port);
 }
 
@@ -104,12 +109,24 @@ export async function applyReconcile(sel, profiles, c) {
 // start-up and reload (extensions from before Direct was "direct" left the
 // setting cleared) and after a UI port change (the PAC URL moves). A stored
 // tunnel, or nothing chosen yet, is left alone. -> true when it applied.
-export async function restoreProxy(sel, c, uiPort) {
-  if (!sel || !sel.label) return false;
+export async function restoreProxy(sel, c, uiPort, rev) {
+  // only a label saved (the popup stores it on its own): no route was ever
+  // picked, so Chrome keeps its own setting (system proxy, other extensions)
+  if (!sel || !sel.label || sel.profile === undefined) return false;
   if (sel.profile && sel.profile !== BY_SITES) return false;
   const d = { profile: sel.profile === BY_SITES ? BY_SITES : null, port: null };
-  await c.proxy.settings.set({ value: chromeProxyValue(d, uiPort), scope: "regular" });
+  const r = rev === undefined ? sel.pacRev || "" : rev;
+  await c.proxy.settings.set({ value: chromeProxyValue(d, uiPort, r), scope: "regular" });
+  if (d.profile === BY_SITES && r !== (sel.pacRev || "")) await c.storage.local.set({ pacRev: r });
   return true;
+}
+
+// The PAC's current revision (hex), "" if porthole doesn't report one.
+export async function fetchPacRev(port, fetchFn = fetch) {
+  const r = await fetchFn(`${apiBase(port)}/api/sites`);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const v = await r.json();
+  return typeof v.pac_rev === "string" && /^[0-9a-f]{1,64}$/.test(v.pac_rev) ? v.pac_rev : "";
 }
 
 export async function fetchProfiles(port, fetchFn = fetch) {
@@ -170,13 +187,15 @@ export function decideApply(stored, req, profiles) {
 // proxy, which with porthole's PAC in macOS would quietly mean "By Sites".
 // uiPort: where the PAC is served (By Sites).
 // -> {label, profile, port} on success, {error} on a refused choice.
-export async function applyChoice(c, stored, req, profiles, signal = sendSignal, uiPort = DEFAULT_UI_PORT) {
+export async function applyChoice(c, stored, req, profiles, signal = sendSignal, uiPort = DEFAULT_UI_PORT, pacRev = "") {
   const d = decideApply(stored, req, profiles);
   if (d.error) return d;
-  await c.proxy.settings.set({ value: chromeProxyValue(d, uiPort), scope: "regular" });
+  await c.proxy.settings.set({ value: chromeProxyValue(d, uiPort, pacRev), scope: "regular" });
   await c.action.setBadgeBackgroundColor({ color: "#333333" });
   await c.action.setBadgeText({ text: badgeText(d.profile) });
-  await c.storage.local.set({ label: d.label, profile: d.profile, port: d.port });
+  const saved = { label: d.label, profile: d.profile, port: d.port };
+  if (d.profile === BY_SITES) saved.pacRev = pacRev;
+  await c.storage.local.set(saved);
   Promise.resolve(signal(d.label, d.profile)).catch(() => {});
   return d;
 }
@@ -199,7 +218,9 @@ export async function handleBridge(msg, deps) {
   } catch {
     return { ...state, error: "api-unreachable" };
   }
-  const r = await applyChoice(c, stored, { profile: msg.profile, label: msg.label }, profiles, deps.signal, deps.port);
+  let rev = "";
+  if (msg.profile === BY_SITES && deps.fetchPacRev) rev = await deps.fetchPacRev().catch(() => "");
+  const r = await applyChoice(c, stored, { profile: msg.profile, label: msg.label }, profiles, deps.signal, deps.port, rev);
   if (r.error) return { ...state, error: r.error };
   return { label: r.label, profile: r.profile || "" };
 }
@@ -223,6 +244,7 @@ export async function bridgeReply(msg, sender, deps) {
       origin,
       port,
       fetchProfiles: () => deps.fetchProfiles(port),
+      fetchPacRev: deps.fetchPacRev ? () => deps.fetchPacRev(port) : undefined,
       signal: (label, profile) => deps.signal(port, label, profile),
     });
   } catch (err) {

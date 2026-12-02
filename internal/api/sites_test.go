@@ -202,3 +202,38 @@ func TestPACBadHost(t *testing.T) {
 		t.Fatalf("code %d", w.Code)
 	}
 }
+
+// pac_rev changes with the PAC's content: the extension puts it in the PAC URL
+// so that Chrome, which caches the file, fetches it again after a change.
+func TestSitesPACRev(t *testing.T) {
+	e := newEnv(t, nil)
+	e.withOffice()
+	rev := func() string {
+		var v map[string]any
+		w := e.do("GET", "/api/sites", nil)
+		json.Unmarshal(w.Body.Bytes(), &v)
+		s, _ := v["pac_rev"].(string)
+		return s
+	}
+	r1 := rev()
+	if len(r1) != 12 {
+		t.Fatalf("pac_rev = %q", r1)
+	}
+	if r := rev(); r != r1 {
+		t.Fatalf("unchanged rules changed the rev: %q -> %q", r1, r)
+	}
+	if w := e.putSites("", [2]string{"example.org", "office"}); w.Code != 200 || !strings.Contains(w.Body.String(), `"pac_rev"`) {
+		t.Fatalf("PUT: %d %s", w.Code, w.Body)
+	}
+	if r := rev(); r == r1 {
+		t.Fatal("a new rule kept the rev")
+	}
+	// the query string is ignored when serving
+	r := httptest.NewRequest("GET", "/proxy.pac?r="+r1, nil)
+	r.Host = "127.0.0.1:2080"
+	w := httptest.NewRecorder()
+	e.h.ServeHTTP(w, r)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"example.org"`) {
+		t.Fatalf("pac with ?r=: %d", w.Code)
+	}
+}

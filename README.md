@@ -123,7 +123,9 @@ Safari has no proxy API for extensions and no proxy per window or profile: it al
 
 Set it up once: System Settings → Network → (your network) → Details → Proxies → turn on **Automatic proxy configuration** and paste that URL. Safari, Mail, Slack and other apps that use the system proxy then follow the rules; restart Safari if a change does not show up. The tab shows when the PAC was last fetched, so you can see the setting is in place.
 
+- Browsers and macOS cache the PAC. A Chrome profile on By Sites reloads it at once when you change the rules in the porthole tab open in that profile, and other Chrome profiles within 5 minutes; Safari and other apps may need a restart.
 - Local names (`localhost`, plain host names, `*.local`) and private IP addresses always go direct.
+- porthole's own servers (the nodes of your keys and the subscription hosts) always go direct too: Docker Desktop sends container traffic through the system proxy, so without this a tunnel would loop into itself.
 - A bound site never falls back to direct while porthole runs: if its tunnel is down, the site fails rather than leaking.
 - When porthole is stopped, macOS cannot fetch the PAC and falls back to direct, so bound sites open directly. Stop porthole only when that is fine, or turn the setting off.
 - Only the system fetcher and the browser's own proxy code may read the PAC: requests a web page makes for it are refused, so other sites can't learn your site list.
