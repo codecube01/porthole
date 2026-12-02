@@ -21,6 +21,8 @@ const ERRORS: Rule[] = [
   [/^no links found$/, (_, t) => t.errors.noLinks],
   [/^subscription yielded no nodes: (.+)$/, (m, t) => t.errors.nothingAdded(sourceProblem(m[1], t).text)],
   [/^subscription yielded no nodes$/, (_, t) => t.errors.subEmpty],
+  [/^site "([^"]*)": listed twice$/, (m, t) => t.sites.dup(m[1])],
+  [/^site "([^"]*)": (?!unknown tunnel)/, (m, t) => t.sites.bad(m[1])],
   [/^(Failed to fetch|Load failed|NetworkError.*)$/, (_, t) => t.errors.offline],
 ]
 

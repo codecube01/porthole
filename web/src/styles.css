@@ -279,6 +279,39 @@ code { font-family: var(--mono); font-size: .88em; background: var(--code-bg); p
   .conn-count { text-align: left; }
 }
 
+/* ---------- Sites (PAC rules) ---------- */
+
+.site-groups { list-style: none; margin: 18px 0 14px; padding: 0; display: grid; gap: 12px; max-width: 820px; }
+.site-group { padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel); }
+.site-group-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.site-group-name { font-weight: 650; }
+.site-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.site-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 999px;
+  background: var(--fog); border: 1px solid var(--line); font-size: 14px; max-width: 100%;
+}
+.site-domain { overflow-wrap: anywhere; }
+.site-chip button {
+  width: 22px; height: 22px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--muted); cursor: pointer; font-size: 12px;
+}
+.site-chip button:hover:not(:disabled) { background: var(--line); color: var(--ink); }
+.site-add-wrap { display: inline-flex; gap: 6px; flex: 1 1 260px; min-width: 0; }
+.site-add-wrap input { flex: 1; min-width: 0; padding: 5px 10px; }
+.site-group .error { margin: 8px 0 0; }
+select.site-bind { width: auto; max-width: 100%; margin: 0 0 22px; }
+.site-default { margin: 8px 0 28px; max-width: 820px; }
+.site-through { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.site-through select { width: auto; padding: 4px 8px; font-weight: 400; }
+.site-setup { max-width: 820px; padding: 16px 18px; border-radius: 10px; background: var(--fog); border: 1px solid var(--line); }
+.site-setup h2 { font-size: var(--t-m); margin-bottom: 8px; }
+.site-setup ol { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 8px; }
+.site-setup ol .cx-cmd { margin-top: 6px; }
+.site-seen { margin: 0 0 6px; font-size: 14px; }
+.site-seen.ok { color: var(--starboard); }
+.site-seen.todo { color: var(--muted); }
+.site-chrome { margin: 8px 0 0; font-size: 14px; }
+
 /* ---------- the route line ---------- */
 
 .profile { container-type: inline-size; }

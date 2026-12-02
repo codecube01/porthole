@@ -2,6 +2,9 @@ import { relativeTime } from './helpers'
 import type { Dict } from './i18n'
 import type { BrowserBinding } from './types'
 
+/** A browser binding's profile for "By Sites": the Chrome profile follows the PAC (Sites tab). */
+export const BY_SITES = '@sites'
+
 /** The extension checks in every 5 minutes; a day of silence means it is gone. */
 export const STALE_MS = 24 * 3600 * 1000
 

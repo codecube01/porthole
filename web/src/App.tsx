@@ -203,7 +203,7 @@ export function App() {
         {tab === 'Tunnels' && <Profiles meta={meta} nav={nav} startNew={newProfile} onStartedNew={startedNew} onChanged={reload} />}
         {tab === 'Keys' && <Keys adding={addingKey} setAdding={setAddingKey} onChanged={reload} onNext={showProfiles} />}
         {tab === 'Apps' && <Connect meta={meta} selected={connectTo} onSelect={setConnectTo} onOpenProfiles={showProfiles} />}
-        {tab === 'Sites' && <Sites />}
+        {tab === 'Sites' && <Sites data={data.sites ?? null} profiles={data.profiles ?? []} browsers={data.browsers} onChanged={reload} />}
         {tab === 'Logs' && <Logs />}
         {tab === null && <p className="muted page-loading" role="status">{t.common.loading}</p>}
       </main>
