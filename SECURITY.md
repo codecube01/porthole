@@ -24,6 +24,8 @@ The threat model is a single user on their own machine. Everything binds to
 (DNS rebinding, CSRF, framing). In scope:
 
 - a web page or another origin reading state or changing it through the API;
+- a web page reading the site rules through `/proxy.pac` (the PAC is meant for
+  the system proxy and the browser's own proxy code, not for pages);
 - secrets (keys, links, subscription URLs) leaking through the API, logs or the UI;
 - the Chrome extension leaking state to, or being driven by, pages other than the porthole UI;
 - a `.porthole` file doing more than selecting one of your own tunnels.

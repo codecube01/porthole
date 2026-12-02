@@ -31,7 +31,7 @@ docker compose up -d
 
 It runs `ghcr.io/codecube01/porthole` (amd64 and arm64) and keeps state in `./data`. In a clone of this repository `docker compose up -d` runs the published image too; `make up` builds it from the checkout instead.
 
-Open <http://127.0.0.1:2080> and follow the three steps at the top: **Keys** (paste a proxy link, subscription URL or WireGuard config), **Tunnels** (create a tunnel and choose its node), **Apps** (connect project folders, a browser profile and other apps to the tunnel — each step automatically or by hand).
+Open <http://127.0.0.1:2080> and follow the three steps at the top: **Keys** (paste a proxy link, subscription URL or WireGuard config), **Tunnels** (create a tunnel and choose its node), **Apps** (connect project folders, a browser profile and other apps to the tunnel — each step automatically or by hand). Next to the steps, **Sites** binds sites to tunnels for Safari and **Logs** shows the proxy engine log.
 
 ## Supported inputs
 
@@ -115,6 +115,19 @@ The CLI talks to `http://127.0.0.1:2080`. If you changed `PORTHOLE_UI_PORT`, exp
 
 Sets a proxy per Chrome profile. It is not in the Chrome Web Store yet: download `porthole-extension.zip` from the [latest release](https://github.com/codecube01/porthole/releases/latest) and unzip it (or use `extension/` in a checkout), then in `chrome://extensions` enable Developer mode, choose "Load unpacked" and select that directory. In the popup, name the Chrome profile and pick one of your tunnels — or do it from the Apps page, which talks to the extension in the browser profile it is open in. The UI shows each Chrome profile on the route of the tunnel it uses and on the Apps page; Remove clears an entry, but a Chrome profile that still has the extension set to a tunnel re-registers within 5 minutes. The extension talks to porthole on port 2080; with a different `PORTHOLE_UI_PORT`, set the same number in **porthole port** at the bottom of the popup (the Apps page tells you when they differ). Its page bridge runs on `localhost` / `127.0.0.1` pages; only the porthole UI on that port gets its state or can change it; other local pages hear nothing unless they ask, and then learn only which port it is set to. After updating it, click Reload for the extension on `chrome://extensions` and reload open porthole tabs.
 
+In the popup and on the Apps page, besides a tunnel there are two more choices: **Direct** sends this Chrome profile straight out, ignoring any system proxy, and **By Sites** makes it follow the Sites tab (below) through porthole's PAC file. An extension loaded before these existed keeps its old behaviour (Direct falls back to the system proxy) until you reload it.
+
+### Sites (Safari and other macOS apps)
+
+Safari has no proxy API for extensions and no proxy per window or profile: it always uses the macOS system proxy. The **Sites** tab covers it by site instead: bind domains to tunnels (a domain includes its subdomains; a pasted URL keeps only the host) and choose where all other sites go — directly or through a tunnel. porthole serves these rules as a PAC file at `http://127.0.0.1:2080/proxy.pac`, generated on every request, so a change applies on the next fetch.
+
+Set it up once: System Settings → Network → (your network) → Details → Proxies → turn on **Automatic proxy configuration** and paste that URL. Safari, Mail, Slack and other apps that use the system proxy then follow the rules; restart Safari if a change does not show up. The tab shows when the PAC was last fetched, so you can see the setting is in place.
+
+- Local names (`localhost`, plain host names, `*.local`) and private IP addresses always go direct.
+- A bound site never falls back to direct while porthole runs: if its tunnel is down, the site fails rather than leaking.
+- When porthole is stopped, macOS cannot fetch the PAC and falls back to direct, so bound sites open directly. Stop porthole only when that is fine, or turn the setting off.
+- Only the system fetcher and the browser's own proxy code may read the PAC: requests a web page makes for it are refused, so other sites can't learn your site list.
+
 ### Browser launch commands
 
 For Chrome, Comet, Chromium, Brave and Arc the UI generates a command (macOS or Linux) that starts a separate browser instance with its own `--user-data-dir` and `--proxy-server=socks5://127.0.0.1:<port>`.
@@ -130,7 +143,7 @@ For Chrome, Comet, Chromium, Brave and Arc the UI generates a command (macOS or 
 ## Limitations
 
 - Only proxy-aware applications are covered; there is no TUN or system-wide mode.
-- The Chrome extension and launch commands cover Chromium-family browsers only.
+- The Chrome extension and launch commands cover Chromium-family browsers only; Safari is covered per site through the Sites tab (macOS system proxy), not per profile.
 - Single-user, local use; do not publish the ports.
 - The CLI hook supports zsh and bash on macOS and Linux; Windows is not supported.
 
