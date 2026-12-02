@@ -112,7 +112,7 @@ func TestDeleteProfilePrunesSites(t *testing.T) {
 	if got := e.sites(); len(got.Sites) != 0 || got.Default != "" {
 		t.Fatalf("after delete: %+v", got)
 	}
-	if body := e.pac(nil).Body.String(); !strings.HasSuffix(body, "  return \"DIRECT\";\n}\n") || strings.Contains(body, "example.com") {
+	if body := e.pac(nil).Body.String(); !strings.HasSuffix(body, "  return \"DIRECT\";\n}\n") || strings.Contains(body, `dnsDomainIs(host, ".example.com")`) {
 		t.Fatalf("pac:\n%s", body)
 	}
 }

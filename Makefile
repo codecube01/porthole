@@ -8,7 +8,7 @@ GO_RUN := docker run --rm -v $(CURDIR):/src -w /src -v porthole-gomod:/go/pkg/mo
 COMPOSE_SRC := docker compose -f docker-compose.yml -f docker-compose.build.yml
 DIST_PLATFORMS := darwin/arm64 darwin/amd64 linux/amd64 linux/arm64
 
-.PHONY: dev-image test lint web vitest demo image up ext-test cli dist check-version
+.PHONY: dev-image test lint web vitest pac-test demo image up ext-test cli dist check-version
 
 dev-image:
 	docker build --target dev -t $(DEV_IMG) .
@@ -31,6 +31,10 @@ vitest:
 # The UI with made-up tunnels (fake API, no proxy behind it) for screenshots: http://127.0.0.1:5173/demo.html
 demo:
 	docker run --rm -it -p 127.0.0.1:5173:5173 -v $(CURDIR)/web:/web -w /web node:22.12-alpine3.19 npx vite --host 0.0.0.0 --port 5173
+
+# Runs the golden PAC files as JavaScript and checks where hosts go
+pac-test:
+	docker run --rm -v $(CURDIR)/internal/pac:/p -w /p node:22.12-alpine3.19 node --test
 
 # Chrome extension unit tests (lib.mjs)
 ext-test:

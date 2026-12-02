@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/codecube01/porthole/internal/links"
 	"github.com/codecube01/porthole/internal/state"
 )
 
@@ -32,6 +33,42 @@ func cases() map[string]state.State {
 			{Domain: "gone.example.net", Profile: "ghost"},
 			{Domain: "silent.example.net", Profile: "noports"},
 		}},
+		"servers_direct": serversState(),
+	}
+}
+
+// Sources and cached nodes whose hosts must bypass the rules: Docker Desktop
+// sends container traffic through the system PAC, so porthole's own
+// connections to its nodes and subscriptions would loop into the tunnel.
+func serversState() state.State {
+	ps := profiles()
+	ps[0].Cached = []links.Node{{Name: "c", Server: "cached.example.net", Port: 443}}
+	return state.State{
+		Profiles: ps,
+		Sources: []state.Source{
+			{ID: "s1", Kind: "link", Raw: "vless://secret@node.example.net:443", Nodes: []links.Node{
+				{Name: "n1", Server: "Node.example.net", Port: 443},
+				{Name: "n2", Server: "203.0.113.7", Port: 8443},
+				{Name: "n3", Server: "bound.example.net", Port: 443},
+				{Name: "dup", Server: "node.example.net", Port: 8443},
+			}},
+			{ID: "s2", Kind: "subscription", Raw: "https://sub.example.org/api/v1/client/subscribe?token=SECRET123", Nodes: []links.Node{}},
+			{ID: "s3", Kind: "wireguard", Raw: "[Interface]\nPrivateKey = SECRET", Nodes: []links.Node{{Name: "wg", Server: "2001:db8::5", Port: 51820}}},
+		},
+		Sites:        []state.Site{{Domain: "example.net", Profile: "a"}},
+		SitesDefault: "b",
+	}
+}
+
+func TestGenerateNoSecrets(t *testing.T) {
+	got := Generate(serversState())
+	for _, secret := range []string{"SECRET", "token", "/api/v1", "vless://"} {
+		if strings.Contains(got, secret) {
+			t.Fatalf("PAC leaks %q:\n%s", secret, got)
+		}
+	}
+	if strings.Count(got, `"node.example.net"`) != 1 {
+		t.Fatalf("server hosts must be lower-cased and listed once:\n%s", got)
 	}
 }
 

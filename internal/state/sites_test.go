@@ -16,6 +16,8 @@ func TestNormalizeSite(t *testing.T) {
 		"Example.COM.":      "example.com",
 		"  example.com  ":   "example.com",
 		"api.example.co.uk": "api.example.co.uk",
+		"github.io":         "github.io",
+		"cloudfront.net":    "cloudfront.net",
 	}
 	for in, want := range ok {
 		got, err := NormalizeSite(in)
@@ -126,5 +128,23 @@ func TestBrowserBindingBySites(t *testing.T) {
 	st.PruneBrowsers()
 	if len(st.Browsers) != 1 {
 		t.Fatalf("@sites pruned: %+v", st.Browsers)
+	}
+}
+
+// A stored row is checked for what can't change between versions (a lower-case
+// DNS name), not re-normalized: a public suffix list or IDNA update must not
+// make one old row block every later save.
+func TestValidateSitesStoredRowsStable(t *testing.T) {
+	st := sitesState()
+	st.Sites = append(st.Sites, Site{Domain: "co.uk", Profile: "work"}) // say the PSL changed under it
+	if err := ValidateSites(st); err != nil {
+		t.Fatalf("a stored DNS name blocks saves: %v", err)
+	}
+	for _, bad := range []string{"Example.com", "-x.example.com", "localhost", "a..b"} {
+		st := sitesState()
+		st.Sites[0].Domain = bad
+		if ValidateSites(st) == nil {
+			t.Errorf("%q accepted", bad)
+		}
 	}
 }

@@ -63,7 +63,9 @@ func NormalizeSite(raw string) (string, error) {
 	if !strings.Contains(a, ".") {
 		return "", errors.New("needs at least two labels, like example.com")
 	}
-	if ps, _ := publicsuffix.PublicSuffix(a); ps == a {
+	// ICANN suffixes only (com, co.uk): private PSL entries like github.io or
+	// cloudfront.net are what people want to route as a whole.
+	if ps, icann := publicsuffix.PublicSuffix(a); icann && ps == a {
 		return "", errors.New("a public suffix, not a site")
 	}
 	return a, nil
@@ -98,8 +100,11 @@ func ValidateSites(st State) error {
 	}
 	seen := map[string]bool{}
 	for _, s := range st.Sites {
-		if n, err := NormalizeSite(s.Domain); err != nil || n != s.Domain {
-			return fmt.Errorf("site %q: not a normalized domain", s.Domain)
+		// Stored rows are checked for what stays true across versions (a
+		// lower-case DNS name); full normalization runs on input (PUT), so a
+		// public suffix list or IDNA update can never make old rows block saves.
+		if err := checkDNSName(s.Domain); err != nil || !strings.Contains(s.Domain, ".") {
+			return fmt.Errorf("site %q: not a domain name", s.Domain)
 		}
 		if seen[s.Domain] {
 			return fmt.Errorf("site %q: listed twice", s.Domain)
