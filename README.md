@@ -9,6 +9,26 @@ It is not a system VPN: there is no TUN device and no global routing. Only appli
   <img alt="porthole web UI: the Tunnels page with tunnels, their ports, nodes and exit IPs" src=".github/screenshot-light.png">
 </picture>
 
+## Quick start
+
+**1. Start it** (you need Docker):
+
+```sh
+mkdir porthole && cd porthole
+curl -fsSLO https://github.com/codecube01/porthole/releases/latest/download/docker-compose.yml
+docker compose up -d
+```
+
+**2. Open <http://127.0.0.1:2080>.**
+
+**3. Follow the steps at the top of the page:**
+
+1. **Keys** — paste your proxy link (`vless://…`, `hy2://…`, …), subscription URL or WireGuard config.
+2. **Tunnels** — create a tunnel and pick a server. It gets a port, e.g. `127.0.0.1:1080`.
+3. **Apps** — send a terminal folder, a Chrome profile or another app through that tunnel.
+
+That's it. The sections below explain each part in detail.
+
 ## How it works
 
 ```
@@ -18,20 +38,6 @@ It is not a system VPN: there is no TUN device and no global routing. Only appli
 ```
 
 One container runs sing-box plus a small Go server with a web UI. Each tunnel gets a `mixed` inbound (SOCKS5 and HTTP on the same port). Pick a node per tunnel in the UI; the config is regenerated and applied for you.
-
-## Quick start
-
-You need Docker. Grab the compose file of the latest release and start it:
-
-```sh
-mkdir porthole && cd porthole
-curl -fsSLO https://github.com/codecube01/porthole/releases/latest/download/docker-compose.yml
-docker compose up -d
-```
-
-It runs `ghcr.io/codecube01/porthole` (amd64 and arm64) and keeps state in `./data`. In a clone of this repository `docker compose up -d` runs the published image too; `make up` builds it from the checkout instead.
-
-Open <http://127.0.0.1:2080> and follow the three steps at the top: **Keys** (paste a proxy link, subscription URL or WireGuard config), **Tunnels** (create a tunnel and choose its node), **Apps** (connect project folders, a browser profile and other apps to the tunnel — each step automatically or by hand). Next to the steps, **Sites** binds sites to tunnels for Safari and **Logs** shows the proxy engine log.
 
 ## Supported inputs
 

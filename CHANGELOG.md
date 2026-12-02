@@ -5,7 +5,7 @@ All notable changes to porthole are listed here. The format follows
 [Semantic Versioning](https://semver.org/). The release workflow uses the
 section for the pushed tag as the GitHub release notes.
 
-## [0.1.0]
+## [0.1.0] - 2026-12-02
 
 First public release.
 
