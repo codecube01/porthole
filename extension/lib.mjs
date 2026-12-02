@@ -54,7 +54,20 @@ export function proxyValue(port) {
   };
 }
 
+// The binding profile for "By Sites": the Chrome profile follows porthole's PAC
+// (the Sites tab). Not a valid tunnel name, so it never collides with one.
+export const BY_SITES = "@sites";
+
+// The chrome.proxy value for a decided choice: true direct (ignoring any system
+// proxy or PAC), the PAC served on the UI port, or the tunnel's port.
+export function chromeProxyValue(d, uiPort) {
+  if (d.profile === null) return { mode: "direct" };
+  if (d.profile === BY_SITES) return { mode: "pac_script", pacScript: { url: `${apiBase(uiPort)}/proxy.pac`, mandatory: false } };
+  return proxyValue(d.port);
+}
+
 export function badgeText(profile) {
+  if (profile === BY_SITES) return "SIT";
   return profile ? profile.slice(0, 3).toUpperCase() : "";
 }
 
@@ -66,7 +79,7 @@ export function firstPort(profile) {
 // Compare the stored selection with the API's profile list.
 // -> {action:"none"|"update", port?, warning?}
 export function reconcile(sel, profiles) {
-  if (!sel || !sel.profile) return { action: "none" };
+  if (!sel || !sel.profile || sel.profile === BY_SITES) return { action: "none" };
   const p = profiles.find((x) => x.name === sel.profile);
   if (!p) return { action: "none", warning: `tunnel ${sel.profile} no longer exists` };
   const port = firstPort(p);
@@ -85,6 +98,18 @@ export async function applyReconcile(sel, profiles, c) {
   await c.action.setBadgeBackgroundColor({ color: r.warning ? "#b00020" : "#333333" });
   await c.action.setBadgeText({ text: r.warning ? "!" : badgeText(sel && sel.profile) });
   return r;
+}
+
+// Re-apply a stored Direct or By Sites choice without asking porthole: on
+// start-up and reload (extensions from before Direct was "direct" left the
+// setting cleared) and after a UI port change (the PAC URL moves). A stored
+// tunnel, or nothing chosen yet, is left alone. -> true when it applied.
+export async function restoreProxy(sel, c, uiPort) {
+  if (!sel || !sel.label) return false;
+  if (sel.profile && sel.profile !== BY_SITES) return false;
+  const d = { profile: sel.profile === BY_SITES ? BY_SITES : null, port: null };
+  await c.proxy.settings.set({ value: chromeProxyValue(d, uiPort), scope: "regular" });
+  return true;
 }
 
 export async function fetchProfiles(port, fetchFn = fetch) {
@@ -114,7 +139,7 @@ export function validateBridgeMessage(data) {
   if (data.type !== "set") return null;
   const { profile, label } = data;
   if (typeof profile !== "string" || profile.length > 32) return null;
-  if (profile !== "" && !SLUG_RE.test(profile)) return null;
+  if (profile !== "" && profile !== BY_SITES && !SLUG_RE.test(profile)) return null;
   const out = { type: "set", profile };
   if (label !== undefined) {
     if (typeof label !== "string" || label.length > 40) return null;
@@ -131,6 +156,7 @@ export function decideApply(stored, req, profiles) {
   const label = (req.label && req.label.trim()) || (stored && stored.label) || "";
   if (!label) return { error: "label-required" };
   if (!req.profile) return { label, profile: null, port: null };
+  if (req.profile === BY_SITES) return { label, profile: BY_SITES, port: null };
   const p = profiles.find((x) => x.name === req.profile);
   if (!p) return { error: "unknown-profile" };
   const port = firstPort(p);
@@ -138,14 +164,16 @@ export function decideApply(stored, req, profiles) {
   return { label, profile: req.profile, port };
 }
 
-// The one apply path used by the popup and the page bridge: decide, then set or
-// clear the proxy, badge, storage and send the heartbeat signal.
+// The one apply path used by the popup and the page bridge: decide, then set
+// the proxy, badge, storage and send the heartbeat signal. Direct is set as
+// mode "direct", never cleared: a cleared setting falls back to the system
+// proxy, which with porthole's PAC in macOS would quietly mean "By Sites".
+// uiPort: where the PAC is served (By Sites).
 // -> {label, profile, port} on success, {error} on a refused choice.
-export async function applyChoice(c, stored, req, profiles, signal = sendSignal) {
+export async function applyChoice(c, stored, req, profiles, signal = sendSignal, uiPort = DEFAULT_UI_PORT) {
   const d = decideApply(stored, req, profiles);
   if (d.error) return d;
-  if (d.profile === null) await c.proxy.settings.clear({ scope: "regular" });
-  else await c.proxy.settings.set({ value: proxyValue(d.port), scope: "regular" });
+  await c.proxy.settings.set({ value: chromeProxyValue(d, uiPort), scope: "regular" });
   await c.action.setBadgeBackgroundColor({ color: "#333333" });
   await c.action.setBadgeText({ text: badgeText(d.profile) });
   await c.storage.local.set({ label: d.label, profile: d.profile, port: d.port });
@@ -171,7 +199,7 @@ export async function handleBridge(msg, deps) {
   } catch {
     return { ...state, error: "api-unreachable" };
   }
-  const r = await applyChoice(c, stored, { profile: msg.profile, label: msg.label }, profiles, deps.signal);
+  const r = await applyChoice(c, stored, { profile: msg.profile, label: msg.label }, profiles, deps.signal, deps.port);
   if (r.error) return { ...state, error: r.error };
   return { label: r.label, profile: r.profile || "" };
 }

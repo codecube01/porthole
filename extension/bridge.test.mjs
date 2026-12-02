@@ -58,3 +58,11 @@ test("bridge: a port change in the popup re-announces on the page it now matches
   b.changePort(2080);
   assert.equal(b.sent.length, 2);
 });
+
+test("bridge: passes a By Sites choice on to the extension", () => {
+  const b = load("http://127.0.0.1:2080/", 2080);
+  b.fromPage({ source: "porthole-page", type: "set", profile: "@sites" });
+  assert.deepEqual(b.sent[b.sent.length - 1], { kind: "bridge-set", profile: "@sites" });
+  b.fromPage({ source: "porthole-page", type: "set", profile: "@other" });
+  assert.equal(b.sent[b.sent.length - 1].profile, "@sites");
+});

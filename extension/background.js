@@ -1,13 +1,17 @@
-import { badgeText, applyReconcile, fetchProfiles, sendSignal, bridgeReply, getUiPort } from "./lib.mjs";
+import { badgeText, applyReconcile, fetchProfiles, sendSignal, bridgeReply, getUiPort, restoreProxy } from "./lib.mjs";
 
 const ALARM = "porthole-heartbeat";
 
 async function applyStored() {
   const sel = await chrome.storage.local.get(["label", "profile", "port"]);
   await chrome.action.setBadgeText({ text: badgeText(sel.profile) });
+  const uiPort = await getUiPort(chrome);
+  // Direct and By Sites need no tunnel list; re-setting them also moves an
+  // extension from before "direct" was set explicitly off a cleared setting.
+  if (await restoreProxy(sel, chrome, uiPort)) return;
   if (!sel.profile) return;
   try {
-    await applyReconcile(sel, await fetchProfiles(await getUiPort(chrome)), chrome);
+    await applyReconcile(sel, await fetchProfiles(uiPort), chrome);
   } catch {
     // API down: keep the current proxy and badge as they are.
   }

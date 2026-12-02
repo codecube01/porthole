@@ -1,6 +1,6 @@
 import {
   applyChoice, applyReconcile, fetchProfiles, sendSignal, getUiPort, parseUiPort, unreachableText, DEFAULT_UI_PORT,
-  latestGuard,
+  latestGuard, restoreProxy, BY_SITES,
 } from "./lib.mjs";
 
 const labelEl = document.getElementById("label");
@@ -35,13 +35,13 @@ async function choose(value) {
   try {
     const port = current.uiPort;
     const r = await applyChoice(chrome, current.sel, { profile: value, label }, current.profiles,
-      (l, p) => sendSignal(port, l, p));
+      (l, p) => sendSignal(port, l, p), port);
     if (r.error) {
       show(r.error === "no-ports" ? `tunnel ${value} has no ports` : `Error: ${r.error}`, "err");
       return;
     }
     current.sel = { label: r.label, profile: r.profile, port: r.port };
-    show(r.profile ? `Using ${r.profile} (127.0.0.1:${r.port})` : "Direct");
+    show(statusText(r));
   } catch (err) {
     show(`Error: ${err.message}`, "err");
   }
@@ -49,9 +49,20 @@ async function choose(value) {
 
 const current = { profiles: [], sel: {}, uiPort: DEFAULT_UI_PORT };
 
+function statusText(sel) {
+  if (sel.profile === BY_SITES) return `By Sites (porthole's PAC on 127.0.0.1:${current.uiPort})`;
+  return sel.profile ? `Using ${sel.profile} (127.0.0.1:${sel.port})` : "Direct (ignores any system proxy)";
+}
+
+// Direct and By Sites first, then the tunnels.
+function addFixedChoices(sel) {
+  addChoice("", "Direct", !sel.profile);
+  addChoice(BY_SITES, "By Sites", sel.profile === BY_SITES);
+}
+
 function render(profiles, sel) {
   choicesEl.replaceChildren();
-  addChoice("", "Direct", !sel.profile);
+  addFixedChoices(sel);
   for (const p of profiles) addChoice(p.name, p.name, sel.profile === p.name);
 }
 
@@ -77,8 +88,8 @@ async function main() {
     if (!loads.isLatest(n)) return;
     // Keep the current proxy; show last-known selection.
     choicesEl.replaceChildren();
-    addChoice("", "Direct", !sel.profile);
-    if (sel.profile) addChoice(sel.profile, sel.profile, true);
+    addFixedChoices(sel);
+    if (sel.profile && sel.profile !== BY_SITES) addChoice(sel.profile, sel.profile, true);
     show(unreachableText(uiPort), "err");
     return;
   }
@@ -94,7 +105,7 @@ async function main() {
   }
   if (r.action === "update") current.sel = { ...sel, port: r.port };
   if (r.warning) show(`${r.warning}; proxy kept on 127.0.0.1:${sel.port}`, "warn");
-  else if (sel.profile) show(`Using ${sel.profile} (127.0.0.1:${current.sel.port})`);
+  else if (sel.profile) show(statusText(current.sel));
 }
 
 // Persist label edits and tell portholed right away.
@@ -125,6 +136,8 @@ async function savePort() {
   if (port === DEFAULT_UI_PORT) await chrome.storage.local.remove("uiPort");
   else await chrome.storage.local.set({ uiPort: port });
   await main();
+  // By Sites reads the PAC from the UI port: follow the move.
+  await restoreProxy(current.sel, chrome, port);
   // Register this Chrome profile with the porthole on the new port right away.
   if (current.sel.label) sendSignal(port, current.sel.label, current.sel.profile).catch(() => {});
 }

@@ -142,7 +142,7 @@ test("applyReconcile keeps proxy and flags a vanished profile", async () => {
   assert.deepEqual(c.log, [["badge", "!"]]);
 });
 
-import { validateBridgeMessage, decideApply, applyChoice, handleBridge } from "./lib.mjs";
+import { validateBridgeMessage, decideApply, applyChoice, handleBridge, SLUG_RE } from "./lib.mjs";
 
 test("validateBridgeMessage accepts well-formed page messages", () => {
   assert.deepEqual(validateBridgeMessage({ source: "porthole-page", type: "hello" }), { type: "hello" });
@@ -180,7 +180,7 @@ function fakeChrome2(stored = {}) {
   return {
     log,
     proxy: { settings: {
-      set: async (v) => log.push(["set", v.value.rules.singleProxy.port]),
+      set: async (v) => log.push(["set", v.value.rules ? v.value.rules.singleProxy.port : v.value]),
       clear: async () => log.push(["clear"]),
     } },
     storage: { local: { get: async () => stored, set: async (v) => log.push(["store", v]) } },
@@ -197,10 +197,10 @@ test("applyChoice sets proxy, badge, storage and signals", async () => {
   assert.deepEqual(sig, [["a", "office"]]);
 });
 
-test("applyChoice direct clears the proxy; refusal changes nothing", async () => {
+test("applyChoice direct sets mode direct, never clears (a system PAC would apply); refusal changes nothing", async () => {
   const c = fakeChrome2();
   await applyChoice(c, { label: "a" }, { profile: "" }, PROFILES, async () => {});
-  assert.deepEqual(c.log, [["clear"], ["badge", ""], ["store", { label: "a", profile: null, port: null }]]);
+  assert.deepEqual(c.log, [["set", { mode: "direct" }], ["badge", ""], ["store", { label: "a", profile: null, port: null }]]);
   const c2 = fakeChrome2();
   assert.deepEqual(await applyChoice(c2, {}, { profile: "office" }, PROFILES, async () => {}), { error: "label-required" });
   assert.deepEqual(c2.log, []);
@@ -309,4 +309,70 @@ test("latestGuard: only the newest call counts", async () => {
   const b = g.next();
   assert.equal(g.isLatest(a), false);
   assert.equal(g.isLatest(b), true);
+});
+
+import { BY_SITES, chromeProxyValue, restoreProxy } from "./lib.mjs";
+
+test("BY_SITES is the server's sentinel and never a tunnel name", () => {
+  assert.equal(BY_SITES, "@sites");
+  assert.ok(!SLUG_RE.test(BY_SITES));
+});
+
+test("chromeProxyValue: direct, by sites (the PAC on the UI port), tunnel", () => {
+  assert.deepEqual(chromeProxyValue({ profile: null, port: null }, 2080), { mode: "direct" });
+  assert.deepEqual(chromeProxyValue({ profile: BY_SITES, port: null }, 2180), {
+    mode: "pac_script", pacScript: { url: "http://127.0.0.1:2180/proxy.pac", mandatory: false },
+  });
+  assert.deepEqual(chromeProxyValue({ profile: "office", port: 1080 }, 2080), proxyValue(1080));
+});
+
+test("decideApply: by sites needs a label, no tunnel", () => {
+  assert.deepEqual(decideApply({ label: "a" }, { profile: BY_SITES }, []), { label: "a", profile: BY_SITES, port: null });
+  assert.deepEqual(decideApply({}, { profile: BY_SITES }, []), { error: "label-required" });
+});
+
+test("applyChoice by sites sets the PAC from the UI port and signals @sites", async () => {
+  const c = fakeChrome2();
+  const sig = [];
+  const r = await applyChoice(c, { label: "a" }, { profile: BY_SITES }, PROFILES, async (...a) => sig.push(a), 2180);
+  assert.deepEqual(r, { label: "a", profile: BY_SITES, port: null });
+  assert.deepEqual(c.log, [
+    ["set", { mode: "pac_script", pacScript: { url: "http://127.0.0.1:2180/proxy.pac", mandatory: false } }],
+    ["badge", "SIT"],
+    ["store", { label: "a", profile: BY_SITES, port: null }],
+  ]);
+  assert.deepEqual(sig, [["a", BY_SITES]]);
+});
+
+test("the bridge accepts By Sites and applies it with the configured port", async () => {
+  assert.deepEqual(validateBridgeMessage({ source: "porthole-page", type: "set", profile: BY_SITES }), { type: "set", profile: BY_SITES });
+  assert.equal(validateBridgeMessage({ source: "porthole-page", type: "set", profile: "@other" }), null);
+  const c = fakeChrome2({ label: "a" });
+  const deps = { chrome: c, origin: "http://127.0.0.1:2180", port: 2180, fetchProfiles: async () => PROFILES, signal: async () => {} };
+  assert.deepEqual(await handleBridge({ kind: "bridge-set", profile: BY_SITES }, deps), { label: "a", profile: BY_SITES });
+  assert.equal(c.log[0][1].pacScript.url, "http://127.0.0.1:2180/proxy.pac");
+});
+
+test("reconcile and badge for By Sites", () => {
+  assert.deepEqual(reconcile({ profile: BY_SITES, port: null }, PROFILES), { action: "none" });
+  assert.equal(badgeText(BY_SITES), "SIT");
+});
+
+test("sendSignal posts @sites as is", async () => {
+  let body;
+  await sendSignal(2080, "Work", BY_SITES, async (_u, init) => { body = JSON.parse(init.body); return { ok: true }; });
+  assert.deepEqual(body, { label: "Work", profile: BY_SITES });
+});
+
+test("restoreProxy re-applies direct and By Sites (after a reload or a port change), leaves tunnels alone", async () => {
+  const c1 = fakeChrome2();
+  assert.equal(await restoreProxy({ label: "a", profile: BY_SITES }, c1, 2180), true);
+  assert.equal(c1.log[0][1].pacScript.url, "http://127.0.0.1:2180/proxy.pac");
+  const c2 = fakeChrome2();
+  assert.equal(await restoreProxy({ label: "a", profile: "" }, c2, 2080), true);
+  assert.deepEqual(c2.log[0], ["set", { mode: "direct" }]);
+  const c3 = fakeChrome2();
+  assert.equal(await restoreProxy({}, c3, 2080), false); // never chosen: leave Chrome's own setting
+  assert.equal(await restoreProxy({ label: "a", profile: "office", port: 1080 }, c3, 2080), false);
+  assert.deepEqual(c3.log, []);
 });

@@ -13,7 +13,7 @@
     if (data.type !== "set") return null;
     const { profile, label } = data;
     if (typeof profile !== "string" || profile.length > 32) return null;
-    if (profile !== "" && !SLUG_RE.test(profile)) return null;
+    if (profile !== "" && profile !== "@sites" && !SLUG_RE.test(profile)) return null; // "@sites" = By Sites (lib.mjs BY_SITES)
     const out = { kind: "bridge-set", profile };
     if (label !== undefined) {
       if (typeof label !== "string" || label.length > 40) return null;

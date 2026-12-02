@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { getBrowserList, getLaunch, saveLaunch } from './api'
 import { BindingList } from './BindingList'
 import { createBridge, nextExtView, type Bridge, type ExtView } from './bridge'
-import { bindingsFor } from './browsers'
+import { bindingsFor, BY_SITES } from './browsers'
 import { CopyLine } from './Copy'
 import { Source, Step } from './ConnectStep'
 import { friendlyError } from './errors'
@@ -47,7 +47,7 @@ function ThisBrowser({ profile, ext, bridge, onChanged }: {
     setBusy(false)
     if (!r) return setErr(b.noAnswer)
     if (r.error === 'label-required') return setNeedLabel(p)
-    if (r.error) return setErr(message(r.error, p || b.directName))
+    if (r.error) return setErr(message(r.error, p === BY_SITES ? b.bySites : p || b.directName))
     setNeedLabel(null)
     setLabel('')
     onChanged()
@@ -88,7 +88,7 @@ function ThisBrowser({ profile, ext, bridge, onChanged }: {
     <>
       <p>
         {b.found(ext.label)}{' '}
-        {ext.profile ? b.goesVia(<strong>{ext.profile}</strong>) : b.goesDirect}
+        {ext.profile === BY_SITES ? b.goesBySites : ext.profile ? b.goesVia(<strong>{ext.profile}</strong>) : b.goesDirect}
       </p>
       {needLabel !== null ? (
         <form className="cx-label" onSubmit={(e) => { e.preventDefault(); if (label.trim()) void set(needLabel, label) }}>
@@ -110,6 +110,9 @@ function ThisBrowser({ profile, ext, bridge, onChanged }: {
           )}
           {ext.profile !== '' && (
             <button type="button" className="btn" onClick={() => set('')} disabled={busy}>{b.keepDirect}</button>
+          )}
+          {ext.profile !== BY_SITES && (
+            <button type="button" className="btn" onClick={() => set(BY_SITES)} disabled={busy} title={b.bySitesHint}>{b.bySites}</button>
           )}
         </div>
       )}
