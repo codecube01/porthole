@@ -679,17 +679,25 @@ func TestProfileConnections(t *testing.T) {
 		t.Fatalf("%d %s", w.Code, w.Body)
 	}
 	json.Unmarshal(w.Body.Bytes(), &v)
-	if v.Count != 4 || v.Upload != 5031 || v.Download != 5301 || v.Unavailable || v.More != 0 || len(v.Hosts) != 3 {
+	if v.Count != 4 || v.Upload != 5031 || v.Download != 5301 || v.Unavailable || v.More != 0 || len(v.Groups) != 2 {
 		t.Fatalf("summary: %+v", v)
 	}
-	g := v.Hosts[0]
+	grp := v.Groups[0]
+	if grp.Domain != "example.com" || grp.Connections != 3 || grp.Upload != 31 || grp.Download != 301 || len(grp.Hosts) != 2 ||
+		!grp.Since.Equal(time.Date(2026, 11, 30, 10, 0, 1, 0, time.UTC)) {
+		t.Fatalf("busiest group: %+v", grp)
+	}
+	g := grp.Hosts[0]
 	if g.Host != "gitlab.example.com" || g.Port != "443" || g.Connections != 2 || g.Upload != 30 || g.Download != 300 ||
 		!g.Since.Equal(time.Date(2026, 11, 30, 10, 0, 1, 0, time.UTC)) {
 		t.Errorf("busiest: %+v", g)
 	}
-	// one connection each: more bytes first; an empty host falls back to the IP
-	if v.Hosts[1].Host != "198.51.100.9" || v.Hosts[1].Port != "22" || v.Hosts[2].Host != "api.example.com" {
-		t.Errorf("order: %+v", v.Hosts)
+	if grp.Hosts[1].Host != "api.example.com" {
+		t.Errorf("hosts order: %+v", grp.Hosts)
+	}
+	// an empty host falls back to the IP, which is its own group
+	if ip := v.Groups[1]; ip.Domain != "198.51.100.9" || len(ip.Hosts) != 1 || ip.Hosts[0].Port != "22" {
+		t.Errorf("ip group: %+v", ip)
 	}
 	if strings.Contains(w.Body.String(), "secret.example.com") || strings.Contains(w.Body.String(), "172.20.0.1") {
 		t.Errorf("leaks other profiles or the source: %s", w.Body)
@@ -700,7 +708,7 @@ func TestProfileConnections(t *testing.T) {
 	}
 	fail = true
 	if w := e.do("GET", "/api/profiles/office/connections", nil); w.Code != 200 || !strings.Contains(w.Body.String(), `"unavailable":true`) ||
-		!strings.Contains(w.Body.String(), `"hosts":[]`) {
+		!strings.Contains(w.Body.String(), `"groups":[]`) {
 		t.Errorf("clash down: %d %s", w.Code, w.Body)
 	}
 	fail = false
@@ -712,15 +720,62 @@ func TestProfileConnections(t *testing.T) {
 	}
 }
 
-func TestSummarizeConns_CapsHosts(t *testing.T) {
+func TestSummarizeConnsCapsGroups(t *testing.T) {
 	p := state.Profile{Name: "office", Ports: []int{1080}}
 	var conns []singbox.Conn
-	for i := 0; i < maxHosts+7; i++ {
-		conns = append(conns, singbox.Conn{Inbound: "in-office-1080", Host: fmt.Sprintf("h%02d.example.com", i), Port: "443"})
+	for i := 0; i < 55; i++ {
+		conns = append(conns, singbox.Conn{Inbound: "in-office-1080", Host: fmt.Sprintf("www.site%02d.example", i), Port: "443"})
 	}
 	v := summarizeConns(conns, p)
-	if v.Count != maxHosts+7 || len(v.Hosts) != maxHosts || v.More != 7 {
-		t.Fatalf("count %d hosts %d more %d", v.Count, len(v.Hosts), v.More)
+	if v.Count != 55 || len(v.Groups) != maxGroups || maxGroups != 50 || v.More != 5 {
+		t.Fatalf("count %d groups %d more %d", v.Count, len(v.Groups), v.More)
+	}
+}
+
+func TestSummarizeConnsGroups(t *testing.T) {
+	p := state.Profile{Name: "office", Ports: []int{1080}}
+	at := func(s int) time.Time { return time.Date(2026, 12, 1, 10, 0, s, 0, time.UTC) }
+	c := func(host string, down int64, start time.Time) singbox.Conn {
+		return singbox.Conn{Inbound: "in-office-1080", Host: host, Port: "443", Download: down, Start: start}
+	}
+	v := summarizeConns([]singbox.Conn{
+		c("api.github.com", 10, at(5)),
+		c("codeload.github.com", 500, at(3)),
+		c("api.github.com", 10, at(4)),
+		c("news.bbc.co.uk", 1, at(1)),
+		c("203.0.113.9", 7, at(2)),
+	}, p)
+	if len(v.Groups) != 3 {
+		t.Fatalf("groups: %+v", v.Groups)
+	}
+	gh := v.Groups[0]
+	if gh.Domain != "github.com" || gh.Connections != 3 || gh.Download != 520 || !gh.Since.Equal(at(3)) || len(gh.Hosts) != 2 {
+		t.Fatalf("github.com: %+v", gh)
+	}
+	if gh.Hosts[0].Host != "api.github.com" || gh.Hosts[1].Host != "codeload.github.com" {
+		t.Fatalf("hosts by connections: %+v", gh.Hosts)
+	}
+	// one connection each: more bytes first
+	if v.Groups[1].Domain != "203.0.113.9" || v.Groups[2].Domain != "bbc.co.uk" {
+		t.Fatalf("order: %+v", v.Groups)
+	}
+}
+
+func TestSiteOf(t *testing.T) {
+	cases := map[string]string{
+		"api.github.com":   "github.com",
+		"github.com":       "github.com",
+		"news.bbc.co.uk":   "bbc.co.uk",
+		"203.0.113.9":      "203.0.113.9",
+		"2001:db8::1":      "2001:db8::1",
+		"localhost":        "localhost",
+		"co.uk":            "co.uk",
+		"x.y.example.test": "example.test",
+	}
+	for in, want := range cases {
+		if got := siteOf(in); got != want {
+			t.Errorf("siteOf(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
 

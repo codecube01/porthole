@@ -1,16 +1,20 @@
 package api
 
 import (
+	"net"
 	"net/http"
 	"sort"
+	"strings"
 	"time"
+
+	"golang.org/x/net/publicsuffix"
 
 	"github.com/codecube01/porthole/internal/singbox"
 	"github.com/codecube01/porthole/internal/state"
 )
 
-// maxHosts caps the destinations listed per profile; the rest is counted in More.
-const maxHosts = 50
+// maxGroups caps the sites listed per profile; the rest is counted in More.
+const maxGroups = 50
 
 type hostView struct {
 	Host        string    `json:"host"`
@@ -21,24 +25,71 @@ type hostView struct {
 	Since       time.Time `json:"since"` // earliest start among them
 }
 
-type connsView struct {
-	Count       int        `json:"count"`
+// groupView is one site (registrable domain) and its host:port destinations.
+type groupView struct {
+	Domain      string     `json:"domain"`
+	Connections int        `json:"connections"`
 	Upload      int64      `json:"upload"`
 	Download    int64      `json:"download"`
+	Since       time.Time  `json:"since"` // earliest start among them
 	Hosts       []hostView `json:"hosts"`
-	More        int        `json:"more,omitempty"`
-	Unavailable bool       `json:"unavailable,omitempty"`
 }
 
-// summarizeConns keeps the connections that came in on one of p's ports
-// and groups them by destination host:port, busiest first.
+type connsView struct {
+	Count       int         `json:"count"`
+	Upload      int64       `json:"upload"`
+	Download    int64       `json:"download"`
+	Groups      []groupView `json:"groups"`
+	More        int         `json:"more,omitempty"` // groups left out
+	Unavailable bool        `json:"unavailable,omitempty"`
+}
+
+// siteOf is the registrable domain of host (api.github.com -> github.com,
+// news.bbc.co.uk -> bbc.co.uk); IP literals and names without one stay as is.
+func siteOf(host string) string {
+	h := strings.ToLower(strings.TrimSuffix(host, "."))
+	if net.ParseIP(h) != nil {
+		return host
+	}
+	d, err := publicsuffix.EffectiveTLDPlusOne(h)
+	if err != nil {
+		return host
+	}
+	return d
+}
+
+// busier orders by connections, then bytes, then name (the order of both
+// groups and hosts).
+func busier(conns1, conns2 int, bytes1, bytes2 int64, name1, name2 string) (less, decided bool) {
+	if conns1 != conns2 {
+		return conns1 > conns2, true
+	}
+	if bytes1 != bytes2 {
+		return bytes1 > bytes2, true
+	}
+	if name1 != name2 {
+		return name1 < name2, true
+	}
+	return false, false
+}
+
+func earlier(cur, t time.Time) time.Time {
+	if !t.IsZero() && (cur.IsZero() || t.Before(cur)) {
+		return t
+	}
+	return cur
+}
+
+// summarizeConns keeps the connections that came in on one of p's ports,
+// groups them by destination host:port and those by site, busiest first.
 func summarizeConns(conns []singbox.Conn, p state.Profile) connsView {
 	inbounds := map[string]bool{}
 	for _, port := range p.Ports {
 		inbounds[singbox.InboundTag(p.Name, port)] = true
 	}
-	v := connsView{Hosts: []hostView{}}
-	idx := map[string]int{}
+	v := connsView{Groups: []groupView{}}
+	gidx := map[string]int{}
+	hidx := map[string]int{}
 	for _, c := range conns {
 		if !inbounds[c.Inbound] {
 			continue
@@ -46,37 +97,48 @@ func summarizeConns(conns []singbox.Conn, p state.Profile) connsView {
 		v.Count++
 		v.Upload += c.Upload
 		v.Download += c.Download
-		key := c.Host + "\x00" + c.Port
-		i, ok := idx[key]
+		site := siteOf(c.Host)
+		gi, ok := gidx[site]
 		if !ok {
-			i = len(v.Hosts)
-			idx[key] = i
-			v.Hosts = append(v.Hosts, hostView{Host: c.Host, Port: c.Port, Since: c.Start})
+			gi = len(v.Groups)
+			gidx[site] = gi
+			v.Groups = append(v.Groups, groupView{Domain: site, Hosts: []hostView{}})
 		}
-		h := &v.Hosts[i]
+		g := &v.Groups[gi]
+		g.Connections++
+		g.Upload += c.Upload
+		g.Download += c.Download
+		g.Since = earlier(g.Since, c.Start)
+		key := c.Host + "\x00" + c.Port
+		hi, ok := hidx[key]
+		if !ok {
+			hi = len(g.Hosts)
+			hidx[key] = hi
+			g.Hosts = append(g.Hosts, hostView{Host: c.Host, Port: c.Port})
+		}
+		h := &g.Hosts[hi]
 		h.Connections++
 		h.Upload += c.Upload
 		h.Download += c.Download
-		if !c.Start.IsZero() && (h.Since.IsZero() || c.Start.Before(h.Since)) {
-			h.Since = c.Start
-		}
+		h.Since = earlier(h.Since, c.Start)
 	}
-	sort.SliceStable(v.Hosts, func(a, b int) bool {
-		x, y := v.Hosts[a], v.Hosts[b]
-		if x.Connections != y.Connections {
-			return x.Connections > y.Connections
-		}
-		if bx, by := x.Upload+x.Download, y.Upload+y.Download; bx != by {
-			return bx > by
-		}
-		if x.Host != y.Host {
-			return x.Host < y.Host
-		}
-		return x.Port < y.Port
+	for _, g := range v.Groups {
+		sort.SliceStable(g.Hosts, func(a, b int) bool {
+			x, y := g.Hosts[a], g.Hosts[b]
+			if less, ok := busier(x.Connections, y.Connections, x.Upload+x.Download, y.Upload+y.Download, x.Host, y.Host); ok {
+				return less
+			}
+			return x.Port < y.Port
+		})
+	}
+	sort.SliceStable(v.Groups, func(a, b int) bool {
+		x, y := v.Groups[a], v.Groups[b]
+		less, _ := busier(x.Connections, y.Connections, x.Upload+x.Download, y.Upload+y.Download, x.Domain, y.Domain)
+		return less
 	})
-	if len(v.Hosts) > maxHosts {
-		v.More = len(v.Hosts) - maxHosts
-		v.Hosts = v.Hosts[:maxHosts]
+	if len(v.Groups) > maxGroups {
+		v.More = len(v.Groups) - maxGroups
+		v.Groups = v.Groups[:maxGroups]
 	}
 	return v
 }
@@ -90,7 +152,7 @@ func (s *Server) routesConnections(mux *http.ServeMux) {
 			s.writeErr(w, errStatus(http.StatusNotFound, "profile %q not found", r.PathValue("name")))
 			return
 		}
-		unavailable := connsView{Hosts: []hostView{}, Unavailable: true}
+		unavailable := connsView{Groups: []groupView{}, Unavailable: true}
 		if !s.core.Running() {
 			writeJSON(w, http.StatusOK, unavailable)
 			return
