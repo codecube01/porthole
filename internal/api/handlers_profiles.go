@@ -140,6 +140,7 @@ func (s *Server) routesProfiles(mux *http.ServeMux) {
 					st.Profiles = append(st.Profiles[:i], st.Profiles[i+1:]...)
 					st.PruneFolders() // folders of this profile point nowhere now
 					st.PruneBrowsers()
+					st.PruneSites()
 					return nil
 				}
 			}

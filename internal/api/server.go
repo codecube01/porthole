@@ -103,6 +103,7 @@ func (s *Server) Handler() http.Handler {
 	s.routesMisc(mux)
 	s.routesConnections(mux)
 	s.routesFolders(mux)
+	s.routesSites(mux)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]any{"error": "not found"})
 	})

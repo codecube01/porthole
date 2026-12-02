@@ -34,6 +34,9 @@ func cloneState(st state.State) (state.State, error) {
 	if out.Folders == nil {
 		out.Folders = []state.FolderMark{}
 	}
+	if out.Sites == nil {
+		out.Sites = []state.Site{}
+	}
 	return out, nil
 }
 
@@ -72,6 +75,9 @@ func (s *Server) mutate(fn func(*state.State) error) error {
 	}
 	next.RefreshCache()
 	if err := state.Validate(next, s.st, s.cfg.Ports, s.cfg.UIPort); err != nil {
+		return err
+	}
+	if err := state.ValidateSites(next); err != nil {
 		return err
 	}
 	cfg, active, err := s.render(next)
@@ -133,6 +139,9 @@ func (s *Server) mutateState(fn func(*state.State) error) error {
 		return err
 	}
 	if err := state.ValidateBrowsers(next, state.MaxBrowsers); err != nil {
+		return err
+	}
+	if err := state.ValidateSites(next); err != nil {
 		return err
 	}
 	if err := s.store.Save(next); err != nil {
