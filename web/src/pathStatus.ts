@@ -27,7 +27,10 @@ export interface SetupData {
   sites?: SitesView | null
 }
 
-type GroupData = Pick<SetupData, 'browsers' | 'folders' | 'hookSeenAt' | 'browserFolders'>
+type GroupData = Pick<SetupData, 'browsers' | 'folders' | 'hookSeenAt' | 'browserFolders' | 'sites'>
+
+/** The order groups are listed in. */
+const GROUPS = ['terminal', 'browser', 'sites'] as const
 
 /**
  * The app groups connected to a tunnel that porthole can see (editors and
@@ -40,16 +43,18 @@ export function appGroups(tunnel: string, d: GroupData, now: number = Date.now()
   return {
     terminal: d.hookSeenAt !== '' && (d.folders.some((f) => f.profile === tunnel) || (d.browserFolders ?? []).includes(tunnel)),
     browser: bindingsFor(tunnel, d.browsers, now).length > 0,
+    // sites: the tunnel has site rules and something (macOS, a browser) has fetched the PAC
+    sites: !!d.sites?.pac_seen_at && d.sites.sites.some((s) => s.profile === tunnel),
   }
 }
 
 /** Worst first: what the Tunnels step reports when no tunnel works. */
 const SEVERITY = ['core_down', 'down', 'wrong_ip'] as const
 
-/** Group names connected to the tunnel, in a fixed order (terminal, browser). */
+/** Group names connected to the tunnel, in a fixed order (terminal, browser, sites). */
 export function connectedNames(tunnel: string, d: GroupData, t: Dict, now: number = Date.now()): string[] {
   const g = appGroups(tunnel, d, now)
-  return (['terminal', 'browser'] as const).filter((k) => g[k]).map((k) => t.nav.groups[k])
+  return GROUPS.filter((k) => g[k]).map((k) => t.nav.groups[k])
 }
 
 export function pathStatus(d: SetupData, selected: string, t: Dict, now: number = Date.now()): Record<StageId, StageStatus> {
@@ -92,7 +97,7 @@ export function pathStatus(d: SetupData, selected: string, t: Dict, now: number 
       : { done: false, blocked: false, text: n.appsFor(known, n.appsNoneFor), tone: 'todo' }
   } else {
     // several tunnels, none picked yet: each group with the tunnels it goes through
-    const by = (['terminal', 'browser'] as const).map((k) => {
+    const by = GROUPS.map((k) => {
       const ts = profiles.filter((p) => appGroups(p.name, d, now)[k]).map((p) => p.name)
       return ts.length ? n.appsIn(n.groups[k], ts.join(', ')) : ''
     }).filter(Boolean)

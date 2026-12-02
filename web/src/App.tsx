@@ -181,6 +181,7 @@ export function App() {
     },
   }), [go])
   const showProfiles = useCallback(() => go('Tunnels'), [go])
+  const showSites = useCallback(() => go('Sites'), [go])
 
   return (
     <div className="shell">
@@ -202,7 +203,7 @@ export function App() {
       <main className="page">
         {tab === 'Tunnels' && <Profiles meta={meta} nav={nav} startNew={newProfile} onStartedNew={startedNew} onChanged={reload} />}
         {tab === 'Keys' && <Keys adding={addingKey} setAdding={setAddingKey} onChanged={reload} onNext={showProfiles} />}
-        {tab === 'Apps' && <Connect meta={meta} selected={connectTo} onSelect={setConnectTo} onOpenProfiles={showProfiles} />}
+        {tab === 'Apps' && <Connect meta={meta} selected={connectTo} sites={data.sites ?? null} onSelect={setConnectTo} onOpenProfiles={showProfiles} onOpenSites={showSites} />}
         {tab === 'Sites' && <Sites data={data.sites ?? null} profiles={data.profiles ?? []} browsers={data.browsers} onChanged={reload} />}
         {tab === 'Logs' && <Logs />}
         {tab === null && <p className="muted page-loading" role="status">{t.common.loading}</p>}

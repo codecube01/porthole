@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LangProvider } from './lang'
+import { ProfileEditor } from './ProfileEditor'
 import { Profiles } from './Profiles'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -30,5 +31,26 @@ describe('Tunnels page polling', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(31_000) })
     expect(onChanged.mock.calls.length).toBe(first)
     act(() => root.unmount())
+  })
+})
+
+describe('deleting a tunnel with sites', () => {
+  it('the confirmation says how many sites it unbinds', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { status: 200 })))
+    const profile = {
+      name: 'work', ports: [1080], mode: 'node' as const, nodes: [], expected_ip: [], no_proxy: [], launch: {}, warnings: [],
+      status: { state: 'ok' as const, ip: '', latency_ms: 0, error: '', hint: '', current_node: '', checked_at: '' },
+    }
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const root = createRoot(el)
+    await act(async () => {
+      root.render(<LangProvider><ProfileEditor profile={profile} meta={null} siteCount={2} onClose={() => {}} onSaved={() => {}} onDeleted={() => {}} onAddKey={() => {}} /></LangProvider>)
+    })
+    const del = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent === 'Delete tunnel')!
+    await act(async () => del.click())
+    expect(document.querySelector('.confirm')?.textContent).toContain('Its 2 sites will go the way all other sites go.')
+    act(() => root.unmount())
+    el.remove()
   })
 })

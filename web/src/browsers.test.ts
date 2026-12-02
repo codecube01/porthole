@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { appsEnd, bindingsFor, isStale, unlinkedBindings, unlinkedReason } from './browsers'
+import { appsEnd, bindingsFor, BY_SITES, isStale, unlinkedBindings, unlinkedReason } from './browsers'
 import { DICTS } from './i18n'
 
 const en = DICTS.en
+const ru = DICTS.ru
 
 const now = Date.parse('2026-11-30T12:00:00Z')
 const ago = (sec: number) => new Date(now - sec * 1000).toISOString()
@@ -46,5 +47,20 @@ describe('appsEnd', () => {
   it('names the Chrome profiles or falls back to your apps', () => {
     expect(appsEnd([], en, now)).toEqual({ label: 'your apps', title: '' })
     expect(appsEnd([list[0], list[2]], en, now)).toEqual({ label: 'Chrome: personal, qa', title: 'personal, seen 1 minute ago\nqa, seen 2 minutes ago' })
+  })
+})
+
+describe('By Sites bindings', () => {
+  it('are not unlinked: they follow the Sites tab', () => {
+    const l = [{ label: 'Work', profile: BY_SITES, seen_at: new Date(now - 60_000).toISOString() }]
+    expect(unlinkedBindings(l, ['office'], now)).toEqual([])
+  })
+})
+
+describe('appsEnd with sites', () => {
+  it('adds the number of sites bound to the tunnel', () => {
+    expect(appsEnd([], en, now, 2)).toEqual({ label: 'Sites: 2', title: '' })
+    expect(appsEnd([list[0]], en, now, 1).label).toBe('Chrome: personal · Sites: 1')
+    expect(appsEnd([], ru, now, 3).label).toBe('Сайты: 3')
   })
 })

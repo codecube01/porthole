@@ -13,7 +13,7 @@ import { Next } from './Next'
 import { appGroups, connectedNames } from './pathStatus'
 import { buildRoute } from './routeModel'
 import { statusLabel } from './status'
-import type { BrowserBinding, FolderMark, Meta, Profile, ProfileConns, Snippets, Source as KeySource } from './types'
+import type { BrowserBinding, FolderMark, Meta, Profile, ProfileConns, SitesView, Snippets, Source as KeySource } from './types'
 
 const REFRESH_MS = 15000
 const CONNS_MS = 5000
@@ -134,12 +134,15 @@ function Summary({ name, browsers, folders, browserFolders, hookSeen }: { name: 
  * The Apps page: every way to send traffic through one profile, step by
  * step, each step done automatically or by hand.
  */
-export function Connect({ meta, selected, onSelect, onOpenProfiles }: {
+export function Connect({ meta, selected, sites, onSelect, onOpenProfiles, onOpenSites }: {
   meta: Meta | null
   /** Profile picked here or with a profile's Connect button; "" = the first one. */
   selected: string
   onSelect: (name: string) => void
   onOpenProfiles: () => void
+  /** GET /api/sites (null until loaded): the Safari card and the "connected" list. */
+  sites: SitesView | null
+  onOpenSites: () => void
 }) {
   const { t } = useT()
   const c = t.connect
@@ -214,13 +217,20 @@ export function Connect({ meta, selected, onSelect, onOpenProfiles }: {
           <ConnectFolders profile={profile} meta={meta} />
           <ConnectBrowser profile={profile} browsers={browsers} onBindingsChanged={loadBrowsers} onProfileChanged={load} />
           <ConnectApps profile={profile} snip={snip} snipErr={snipErr} />
+          <Source id="cx-safari" title={c.safari.title} text={c.safari.text} covers={c.safari.covers}>
+            {(() => {
+              const n = (sites?.sites ?? []).filter((s) => s.profile === profile.name).length
+              return <p className="cx-safari-now">{n > 0 ? c.safari.bound(n, profile.name) : c.safari.none(profile.name)}</p>
+            })()}
+            <button type="button" className="btn" onClick={onOpenSites}>{c.safari.open}</button>
+          </Source>
           <Source id="cx-check" title={c.check.title} text={c.check.text}>
             <Check name={profile.name} onOpenProfiles={onOpenProfiles} />
           </Source>
         </div>
       )}
       {profile && (() => {
-        const names = connectedNames(profile.name, { browsers, folders, browserFolders, hookSeenAt: meta?.hook_seen_at ?? '' }, t)
+        const names = connectedNames(profile.name, { browsers, folders, browserFolders, hookSeenAt: meta?.hook_seen_at ?? '', sites }, t)
         return names.length
           ? <Next done={t.next.appsDone(names.join(', '))} text={t.next.appsDoneText} action={t.next.toTunnelsBack} onAction={onOpenProfiles} />
           : <Next text={t.next.appsTodo} action={t.next.toTunnelsBack} onAction={onOpenProfiles} />

@@ -20,10 +20,11 @@ export function bindingsFor(profile: string, list: BrowserBinding[], now: number
   return list.filter((b) => b.profile === profile && !isStale(b, now))
 }
 
-/** Chrome profiles not linked to any existing profile: Direct, a deleted profile, or silent for a day. */
+/** Chrome profiles not linked to any existing profile: Direct, a deleted profile, or silent for a day.
+ *  By Sites ones are not listed: they follow the Sites tab, which shows them. */
 export function unlinkedBindings(list: BrowserBinding[], profiles: string[], now: number = Date.now()): BrowserBinding[] {
   const names = new Set(profiles)
-  return list.filter((b) => !names.has(b.profile) || isStale(b, now))
+  return list.filter((b) => b.profile !== BY_SITES && (!names.has(b.profile) || isStale(b, now)))
 }
 
 /** Why a binding is in the unlinked list, from the user's side. */
@@ -35,11 +36,12 @@ export function unlinkedReason(b: BrowserBinding, profiles: string[], t: Dict, n
   return t.bindings.silent(b.profile, last)
 }
 
-/** The start of a profile's route: its Chrome profiles, or "your apps". */
-export function appsEnd(bindings: BrowserBinding[], t: Dict, now: number = Date.now()): { label: string; title: string } {
-  if (!bindings.length) return { label: t.route.yourApps, title: '' }
+/** The start of a profile's route: its Chrome profiles and bound sites, or "your apps". */
+export function appsEnd(bindings: BrowserBinding[], t: Dict, now: number = Date.now(), sites = 0): { label: string; title: string } {
+  const withSites = (label: string) => (sites > 0 ? [label, t.route.sites(sites)].filter(Boolean).join(' · ') : label)
+  if (!bindings.length) return { label: sites > 0 ? withSites('') : t.route.yourApps, title: '' }
   return {
-    label: t.route.chrome(bindings.map((b) => b.label).join(', ')),
+    label: withSites(t.route.chrome(bindings.map((b) => b.label).join(', '))),
     title: bindings.map((b) => t.route.seen(b.label, relativeTime(b.seen_at, t, now) || t.time.never)).join('\n'),
   }
 }

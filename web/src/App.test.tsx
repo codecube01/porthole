@@ -125,6 +125,24 @@ describe('Connect page', () => {
   const stub = (r: Record<string, unknown>) =>
     vi.stubGlobal('fetch', vi.fn(async (path: string) => new Response(JSON.stringify(r[path] ?? {}), { status: 200 })))
 
+  it('has a Safari card that says how many sites go through the tunnel and opens Sites', async () => {
+    stub({
+      ...withProfile(''),
+      '/api/sites': { sites: [{ domain: 'example.com', profile: 'client-b' }, { domain: 'example.org', profile: 'client-b' }], default: '', pac_url: 'http://127.0.0.1:2080/proxy.pac', pac_seen_at: '' },
+    })
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const root = await mount(el)
+    const buttons = Array.from(el.querySelectorAll<HTMLButtonElement>('.item-actions .btn')).filter((b) => b.textContent?.startsWith('Connect'))
+    await act(async () => buttons[1].click())
+    const card = el.querySelector('#cx-safari')!.closest('section')!
+    expect(card.querySelector('h2')?.textContent).toBe('Safari and other macOS apps')
+    expect(card.textContent).toContain('2 sites go through client-b.')
+    await act(async () => Array.from(card.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent === 'Open Sites')!.click())
+    expect(el.querySelector('h1')?.textContent).toBe('Sites')
+    await act(async () => root.unmount())
+  })
+
   it('opens from a profile’s Connect button with that profile picked', async () => {
     stub(withProfile(new Date(Date.now() - 120_000).toISOString()))
     const el = document.createElement('div')

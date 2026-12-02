@@ -142,3 +142,25 @@ describe('Sites tab status', () => {
     expect(sitesStatus(view(3, daysAgo(2)), ru, NOW)).toBe('3 сайта · используется')
   })
 })
+
+describe('sites in the Apps step', () => {
+  const sites = (seen: string): SitesView => ({
+    sites: [{ domain: 'example.com', profile: 'work' }, { domain: 'example.org', profile: 'work' }],
+    default: '', pac_url: 'http://127.0.0.1:2080/proxy.pac', pac_seen_at: seen,
+  })
+  const base = { sources: [source(1)], profiles: [tunnel('work'), tunnel('office')] }
+  it('a tunnel with sites counts once the PAC has been fetched', () => {
+    expect(pathStatus(data({ ...base, sites: sites(recent) }), '', en, NOW).Apps.text).toBe('✓ sites (work)')
+    expect(pathStatus(data({ ...base, sites: sites(recent) }), 'work', en, NOW).Apps).toEqual({ done: true, blocked: false, text: 'work: ✓ sites', tone: 'ok' })
+    expect(pathStatus(data({ ...base, sites: sites(recent) }), 'office', en, NOW).Apps.done).toBe(false)
+    expect(appGroups('work', { browsers: [], folders: [], hookSeenAt: '', sites: sites(recent) }, NOW).sites).toBe(true)
+  })
+  it('not before anything fetched the PAC', () => {
+    expect(pathStatus(data({ ...base, sites: sites('') }), 'work', en, NOW).Apps.done).toBe(false)
+    expect(pathStatus(data({ ...base, sites: sites('') }), '', en, NOW).Apps.done).toBe(false)
+  })
+  it('lists sites after terminal and browser', () => {
+    const browsers = [{ label: 'x', profile: 'work', seen_at: recent }]
+    expect(pathStatus(data({ ...base, browsers, sites: sites(recent) }), 'work', ru, NOW).Apps.text).toBe('work: ✓ браузер, сайты')
+  })
+})

@@ -13,9 +13,11 @@ const dash = (range: string) => range.replace('-', '–')
 
 interface Option { ref: NodeRef; name: string; detail: string; missing: boolean }
 
-export function ProfileEditor({ profile, meta, onClose, onSaved, onDeleted, onAddKey }: {
+export function ProfileEditor({ profile, meta, siteCount = 0, onClose, onSaved, onDeleted, onAddKey }: {
   profile: Profile | null
   meta: Meta | null
+  /** Sites bound to this tunnel; deleting it unbinds them. */
+  siteCount?: number
   onClose: () => void
   onSaved: () => void
   onDeleted: () => void
@@ -132,7 +134,7 @@ export function ProfileEditor({ profile, meta, onClose, onSaved, onDeleted, onAd
   const errLine = err && <p className="error" role="alert">{friendlyError(err, t)}</p>
   const footer = confirming && profile ? (
     <div className="confirm" role="group" aria-label={t.common.confirmDelete}>
-      <span>{t.editor.confirmDelete(profile.name)}</span>
+      <span>{t.editor.confirmDelete(profile.name)}{siteCount > 0 && ` ${t.editor.unbindsSites(siteCount)}`}</span>
       <button type="button" className="btn danger" onClick={remove}>{t.common.deleteNamed(profile.name)}</button>
       <button type="button" className="btn quiet" onClick={() => setConfirming(false)}>{t.common.keepIt}</button>
     </div>

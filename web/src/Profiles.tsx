@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { checkProfile, getBrowsers, getProfiles, getSources } from './api'
+import { checkProfile, getBrowsers, getProfiles, getSites, getSources } from './api'
 import { BindingList } from './BindingList'
 import { appsEnd, bindingsFor, unlinkedBindings, unlinkedReason } from './browsers'
 import { Connections } from './Connections'
@@ -11,7 +11,7 @@ import { buildRoute } from './routeModel'
 import { RouteLine } from './RouteLine'
 import { examplePort } from './prefs'
 import { statusSummary } from './status'
-import type { BrowserBinding, Meta, Profile, Source } from './types'
+import type { BrowserBinding, Meta, Profile, SiteRule, Source } from './types'
 
 const REFRESH_MS = 15000
 
@@ -26,10 +26,12 @@ export interface Nav {
   showApps: (preselect?: string) => void
 }
 
-function ProfileItem({ p, sources, bindings, tick, nav, onEdit, onChanged, onError }: {
+function ProfileItem({ p, sources, bindings, siteCount, tick, nav, onEdit, onChanged, onError }: {
   p: Profile
   sources: Source[] | null
   bindings: BrowserBinding[]
+  /** Sites bound to this tunnel on the Sites tab. */
+  siteCount: number
   /** Bumped on every profile-list refresh. */
   tick: number
   nav: Nav
@@ -81,7 +83,7 @@ function ProfileItem({ p, sources, bindings, tick, nav, onEdit, onChanged, onErr
           <button className="btn" onClick={onEdit}>{t.profiles.edit}</button>
         </div>
       </div>
-      <RouteLine name={p.name} model={model} apps={appsEnd(bindings, t)} state={s.state} pulse={pulse} onPulseEnd={() => setPulse(false)} onEdit={onEdit} />
+      <RouteLine name={p.name} model={model} apps={appsEnd(bindings, t, Date.now(), siteCount)} state={s.state} pulse={pulse} onPulseEnd={() => setPulse(false)} onEdit={onEdit} />
       <p className="status-line">
         <span>{statusSummary(s, t)}</span>
         <button className="linklike" onClick={check} disabled={checking}>{checking ? t.profiles.checking : t.profiles.checkNow}</button>
@@ -115,6 +117,7 @@ export function Profiles({ meta, nav, startNew, onStartedNew, onChanged }: {
   const [list, setList] = useState<Profile[] | null>(null)
   const [sources, setSources] = useState<Source[] | null>(null)
   const [browsers, setBrowsers] = useState<BrowserBinding[]>([])
+  const [sites, setSites] = useState<SiteRule[]>([])
   const [err, setErr] = useState('')
   const [editing, setEditing] = useState<Profile | 'new' | null>(null)
   const [tick, setTick] = useState(0)
@@ -126,6 +129,7 @@ export function Profiles({ meta, nav, startNew, onStartedNew, onChanged }: {
   const load = useCallback((notify = true) => {
     getProfiles().then((l) => { setList(l); setErr(''); setTick((n) => n + 1); if (notify) onChanged() }, (e: Error) => setErr(e.message))
     getSources().then(setSources, () => undefined) // only labels depend on it
+    getSites().then((v) => setSites(Array.isArray(v?.sites) ? v.sites : []), () => undefined) // only the route line's "Sites: N"
     loadBrowsers()
   }, [loadBrowsers, onChanged])
   useEffect(() => {
@@ -144,6 +148,7 @@ export function Profiles({ meta, nav, startNew, onStartedNew, onChanged }: {
   const noKeys = sources !== null && sources.length === 0
   const names = (list ?? []).map((p) => p.name)
   const unlinked = list === null ? [] : unlinkedBindings(browsers, names)
+  const siteCount = (name: string) => sites.filter((s) => s.profile === name).length
 
   return (
     <section aria-labelledby="profiles-title">
@@ -158,7 +163,7 @@ export function Profiles({ meta, nav, startNew, onStartedNew, onChanged }: {
       {list !== null && list.length > 0 && (
         <ul className="items">
           {list.map((p) => (
-            <ProfileItem key={p.name} p={p} sources={sources} bindings={bindingsFor(p.name, browsers)} tick={tick} nav={nav}
+            <ProfileItem key={p.name} p={p} sources={sources} bindings={bindingsFor(p.name, browsers)} siteCount={siteCount(p.name)} tick={tick} nav={nav}
               onChanged={load} onError={setErr} onEdit={() => setEditing(p)} />
           ))}
         </ul>
@@ -183,6 +188,7 @@ export function Profiles({ meta, nav, startNew, onStartedNew, onChanged }: {
       )}
       {editing !== null && (
         <ProfileEditor key={editing === 'new' ? 'new' : editing.name} profile={editing === 'new' ? null : editing} meta={meta}
+          siteCount={editing === 'new' ? 0 : siteCount(editing.name)}
           onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load() }} onDeleted={() => { setEditing(null); load() }}
           onAddKey={() => { setEditing(null); nav.addKey() }} />
       )}
