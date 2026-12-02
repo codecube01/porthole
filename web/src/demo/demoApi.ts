@@ -1,7 +1,7 @@
 // A fake portholed API for demo.html: made-up keys and tunnels so the real UI
 // can be shown (screenshots, docs) without any proxy or secret behind it.
 // Addresses are from the documentation ranges (RFC 5737) and example.com.
-import type { BrowserBinding, BrowserInfo, FolderMark, Profile, ProfileConns, Snippets, Source, Status } from '../types'
+import type { BrowserBinding, BrowserInfo, ConnGroup, ConnHost, FolderMark, Profile, ProfileConns, Snippets, Source, Status } from '../types'
 
 const ago = (sec: number) => new Date(Date.now() - sec * 1000).toISOString()
 
@@ -71,11 +71,24 @@ const folders = (): FolderMark[] => [
 const host = (host: string, connections: number, upload: number, download: number) =>
   ({ host, port: '443', connections, upload, download, since: ago(300) })
 
+/** A site group summed from its hosts. */
+const group = (domain: string, hosts: ConnHost[]): ConnGroup => ({
+  domain, hosts, since: ago(300),
+  connections: hosts.reduce((n, h) => n + h.connections, 0),
+  upload: hosts.reduce((n, h) => n + h.upload, 0),
+  download: hosts.reduce((n, h) => n + h.download, 0),
+})
+
 const connections: Record<string, ProfileConns> = {
-  work: { count: 5, upload: 182_000, download: 4_250_000, hosts: [host('github.com', 3, 120_000, 3_900_000), host('registry.npmjs.org', 2, 62_000, 350_000)] },
-  'client-acme': { count: 3, upload: 64_000, download: 910_000, hosts: [host('git.example.com', 2, 51_000, 820_000), host('api.example.com', 1, 13_000, 90_000)] },
-  research: { count: 1, upload: 9_000, download: 220_000, hosts: [host('arxiv.org', 1, 9_000, 220_000)] },
-  'home-lab': { count: 0, upload: 0, download: 0, hosts: [] },
+  work: { count: 5, upload: 182_000, download: 4_250_000, groups: [
+    group('github.com', [host('github.com', 2, 100_000, 2_900_000), host('codeload.github.com', 1, 20_000, 1_000_000)]),
+    group('npmjs.org', [host('registry.npmjs.org', 2, 62_000, 350_000)]),
+  ] },
+  'client-acme': { count: 3, upload: 64_000, download: 910_000, groups: [
+    group('example.com', [host('git.example.com', 2, 51_000, 820_000), host('api.example.com', 1, 13_000, 90_000)]),
+  ] },
+  research: { count: 1, upload: 9_000, download: 220_000, groups: [group('arxiv.org', [host('arxiv.org', 1, 9_000, 220_000)])] },
+  'home-lab': { count: 0, upload: 0, download: 0, groups: [] },
 }
 
 const browserList: BrowserInfo[] = [

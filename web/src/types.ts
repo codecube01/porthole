@@ -101,11 +101,22 @@ export interface ConnHost {
   since: string
 }
 
+/** One site (registrable domain: api.github.com -> github.com) and its destinations. */
+export interface ConnGroup {
+  domain: string
+  connections: number
+  upload: number
+  download: number
+  since: string
+  hosts: ConnHost[]
+}
+
 export interface ProfileConns {
   count: number
   upload: number
   download: number
-  hosts: ConnHost[]
+  groups: ConnGroup[]
+  /** Sites left out (the server lists at most 50). */
   more?: number
   /** The proxy engine or its API is down; nothing is known right now. */
   unavailable?: boolean

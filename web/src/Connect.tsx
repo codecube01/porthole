@@ -46,7 +46,7 @@ function Check({ name, onOpenProfiles }: { name: string; onOpenProfiles: () => v
     const id = guard.current.next()
     getConnections(name).then(
       (d) => { if (guard.current.isLatest(id)) setData(d) },
-      () => { if (guard.current.isLatest(id)) setData({ count: 0, upload: 0, download: 0, hosts: [], unavailable: true }) },
+      () => { if (guard.current.isLatest(id)) setData({ count: 0, upload: 0, download: 0, groups: [], unavailable: true }) },
     )
   }, [name])
   useEffect(() => {
@@ -66,7 +66,7 @@ function Check({ name, onOpenProfiles }: { name: string; onOpenProfiles: () => v
   if (data?.unavailable) line = t.conns.unavailable
   else if (data && !data.count) line = c.none(p)
   else if (data) {
-    const top = [...new Set((data.hosts ?? []).map((h) => h.host))]
+    const top = (data.groups ?? []).map((g) => g.domain)
     const shown = top.slice(0, 3)
     const rest = top.length - shown.length + (data.more ?? 0)
     const parts: ReactNode[] = []

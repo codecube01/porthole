@@ -43,7 +43,7 @@ describe('hostPort', () => {
 })
 
 describe('connection counts', () => {
-  const c = (count: number, unavailable = false) => ({ count, upload: 0, download: 0, hosts: [], unavailable })
+  const c = (count: number, unavailable = false) => ({ count, upload: 0, download: 0, groups: [], unavailable })
   it('reads naturally in both languages', () => {
     expect(connsSummary(c(0), en)).toBe('No connections')
     expect(connsSummary(c(1), en)).toBe('1 connection right now')
@@ -53,6 +53,6 @@ describe('connection counts', () => {
       'Сейчас 11 соединений', 'Сейчас 21 соединение', 'Сейчас 22 соединения',
     ])
     expect(connsSummary(c(3, true), ru)).toBe('Соединения: сейчас недоступно')
-    expect(ru.conns.more(3)).toBe('и ещё 3 хоста')
+    expect(ru.conns.more(3)).toBe('и ещё 3 сайта')
   })
 })

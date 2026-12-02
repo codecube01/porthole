@@ -64,9 +64,11 @@ describe('Connect page', () => {
     '/api/meta': { ...(responses['/api/meta'] as object), hook_seen_at: hookSeen },
     '/api/profiles': [profile, { ...profile, name: 'client-b', ports: [1081] }],
     '/api/folders': [{ path: '/Users/me/code/acme', profile: 'client-b', seen_at: new Date(Date.now() - 300_000).toISOString(), source: 'terminal' }],
-    '/api/profiles/client-b/connections': { count: 2, upload: 0, download: 0, hosts: [
-      { host: 'api.example.com', port: '443', connections: 1, upload: 0, download: 0, since: '' },
-      { host: 'git.example.com', port: '443', connections: 1, upload: 0, download: 0, since: '' },
+    '/api/profiles/client-b/connections': { count: 2, upload: 0, download: 0, groups: [
+      { domain: 'example.com', connections: 1, upload: 0, download: 0, since: '',
+        hosts: [{ host: 'api.example.com', port: '443', connections: 1, upload: 0, download: 0, since: '' }] },
+      { domain: 'example.org', connections: 1, upload: 0, download: 0, since: '',
+        hosts: [{ host: 'git.example.org', port: '443', connections: 1, upload: 0, download: 0, since: '' }] },
     ] },
     '/api/profiles/client-b/snippets': {
       shell: '', jvm: '-DsocksProxyHost=127.0.0.1 -DsocksProxyPort=1081', gitconfig: '',
@@ -93,7 +95,7 @@ describe('Connect page', () => {
     expect(el.querySelector('.stage[aria-current="step"] .stage-t')?.textContent).toBe('Step 3: Apps')
     expect(el.querySelector<HTMLSelectElement>('.cx-target select')?.value).toBe('client-b')
     expect(el.querySelector('.cx-status.ok')?.textContent).toBe('Terminal connected · last signal 2 minutes ago')
-    expect(el.querySelector('.cx-live')?.textContent).toBe('Right now 2 connections go through client-b: api.example.com and git.example.com.')
+    expect(el.querySelector('.cx-live')?.textContent).toBe('Right now 2 connections go through client-b: example.com and example.org.')
     expect(el.textContent).toContain('porthole git add git.example.com --tunnel client-b')
     expect(el.textContent).toContain('-DsocksProxyPort=1081')
     // a folder linked from the terminal is listed with its full path
