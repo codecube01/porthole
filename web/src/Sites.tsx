@@ -79,8 +79,10 @@ function TunnelGroup({ profile, port, domains, all, save }: {
  * served to macOS (and Chrome profiles on "By Sites") as /proxy.pac.
  * Every change is saved at once (the whole set, one PUT).
  */
-export function Sites({ data, profiles, browsers, onChanged }: {
+export function Sites({ data, profiles, browsers, onChanged, onOpenApps }: {
   data: SitesView | null; profiles: Profile[]; browsers: BrowserBinding[]; onChanged: () => void
+  /** The Apps page, where a browser or Chrome profile gets its own tunnel. */
+  onOpenApps?: () => void
 }) {
   const { t } = useT()
   const s = t.sites
@@ -136,6 +138,10 @@ export function Sites({ data, profiles, browsers, onChanged }: {
     <section aria-labelledby="sites-title">
       <div className="page-head"><h1 id="sites-title">{t.tabs.Sites}</h1></div>
       <p className="lead">{s.lead}</p>
+      <p className="help site-optional">
+        {s.optional}{' '}
+        {onOpenApps && <button type="button" className="linklike" onClick={onOpenApps}>{s.optionalLink}</button>}
+      </p>
 
       {profiles.length === 0 ? (
         <p className="help">{s.noTunnels}</p>

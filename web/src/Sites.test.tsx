@@ -43,12 +43,15 @@ function stubFetch(reply?: (body: { sites: { domain: string; profile: string }[]
   }))
 }
 
+let openedApps = 0
+
 async function render(data: SitesView | null = VIEW, browsers: BrowserBinding[] = []) {
+  openedApps = 0
   el = document.createElement('div')
   document.body.appendChild(el)
   root = createRoot(el)
   await act(async () => {
-    root!.render(<LangProvider><Sites data={data} profiles={PROFILES} browsers={browsers} onChanged={() => {}} /></LangProvider>)
+    root!.render(<LangProvider><Sites data={data} profiles={PROFILES} browsers={browsers} onChanged={() => {}} onOpenApps={() => { openedApps++ }} /></LangProvider>)
   })
 }
 
@@ -223,5 +226,17 @@ describe('Remove all', () => {
     await act(async () => Array.from(group('client-acme').querySelectorAll<HTMLButtonElement>('.confirm button')).find((b) => b.textContent === 'Remove 2 sites')!.click())
     expect(puts).toHaveLength(1)
     expect(puts[0].sites.map((s) => s.domain)).toEqual(['github.com'])
+  })
+})
+
+describe('Sites is optional', () => {
+  it('says a tunnel per browser or Chrome profile is usually simpler, and links to Apps', async () => {
+    stubFetch()
+    await render()
+    const tip = el.querySelector('.site-optional')!
+    expect(tip.textContent).toContain('Optional.')
+    expect(tip.textContent).toContain('give each browser or Chrome profile its own tunnel')
+    await act(async () => tip.querySelector<HTMLButtonElement>('button')!.click())
+    expect(openedApps).toBe(1)
   })
 })

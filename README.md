@@ -119,6 +119,8 @@ In the popup and on the Apps page, besides a tunnel there are two more choices: 
 
 ### Sites (Safari and other macOS apps)
 
+This is an optional extra. Most of the time it is simpler to give each browser, or each Chrome profile, its own tunnel (the extension or a launch command, see above) and leave Sites empty. Use Sites when you need Safari, which can't be split that way, or want one browser to send different sites through different tunnels.
+
 Safari has no proxy API for extensions and no proxy per window or profile: it always uses the macOS system proxy. The **Sites** tab covers it by site instead: bind domains to tunnels (a domain includes its subdomains; a pasted URL keeps only the host) and choose where all other sites go — directly or through a tunnel. porthole serves these rules as a PAC file at `http://127.0.0.1:2080/proxy.pac`, generated on every request, so a change applies on the next fetch.
 
 Set it up once: System Settings → Network → (your network) → Details → Proxies → turn on **Automatic proxy configuration** and paste that URL. Safari, Mail, Slack and other apps that use the system proxy then follow the rules; restart Safari if a change does not show up. The tab shows when the PAC was last fetched, so you can see the setting is in place.
