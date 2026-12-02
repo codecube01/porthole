@@ -218,11 +218,13 @@ export function Connect({ meta, selected, sites, onSelect, onOpenProfiles, onOpe
           <ConnectBrowser profile={profile} browsers={browsers} onBindingsChanged={loadBrowsers} onProfileChanged={load} />
           <ConnectApps profile={profile} snip={snip} snipErr={snipErr} />
           <Source id="cx-safari" title={c.safari.title} text={c.safari.text} covers={c.safari.covers}>
-            {(() => {
-              const n = (sites?.sites ?? []).filter((s) => s.profile === profile.name).length
-              return <p className="cx-safari-now">{n > 0 ? c.safari.bound(n, profile.name) : c.safari.none(profile.name)}</p>
-            })()}
-            <button type="button" className="btn" onClick={onOpenSites}>{c.safari.open}</button>
+            <div className="cx-stack">
+              {(() => {
+                const n = (sites?.sites ?? []).filter((s) => s.profile === profile.name).length
+                return <p className="cx-safari-now">{n > 0 ? c.safari.bound(n, profile.name) : c.safari.none(profile.name)}</p>
+              })()}
+              <button type="button" className="btn" onClick={onOpenSites}>{c.safari.open}</button>
+            </div>
           </Source>
           <Source id="cx-check" title={c.check.title} text={c.check.text}>
             <Check name={profile.name} onOpenProfiles={onOpenProfiles} />

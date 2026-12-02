@@ -140,6 +140,7 @@ func TestParseLink_Errors(t *testing.T) {
 	cases := []struct{ uri, want string }{
 		{"vless://" + testUUID + "@example.com", "port"},
 		{"foo://x", `unsupported scheme "foo"`},
+		{"vpn://AAAIc3jav", "amnezia vpn:// keys are not supported"},
 		{"vless://" + testUUID + "@example.com:443?security=reality", "pbk"},
 		{"vless://" + testUUID + "@example.com:443?type=kcp", `transport "kcp"`},
 	}

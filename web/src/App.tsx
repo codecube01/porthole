@@ -185,21 +185,17 @@ export function App() {
 
   return (
     <div className="shell">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="brand">
-            <span className="brand-mark" aria-hidden="true" />
-            <span className="brand-name">porthole</span>
-          </div>
-          <div className="utility">
-            <Engine meta={meta} failed={metaFailed} onLogs={nav.showLogs} />
-            <LangSwitch />
-          </div>
+      <header className="sidebar">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true" />
+          <span className="brand-name">porthole</span>
+        </div>
+        <PathNav tab={tab} data={data} selected={connectTo} engineDown={meta?.core_running === false} onGo={go} />
+        <div className="utility">
+          <Engine meta={meta} failed={metaFailed} onLogs={nav.showLogs} />
+          <LangSwitch />
         </div>
       </header>
-      <div className="path-wrap">
-        <PathNav tab={tab} data={data} selected={connectTo} engineDown={meta?.core_running === false} onGo={go} />
-      </div>
       <main className="page">
         {tab === 'Tunnels' && <Profiles meta={meta} nav={nav} startNew={newProfile} onStartedNew={startedNew} onChanged={reload} />}
         {tab === 'Keys' && <Keys adding={addingKey} setAdding={setAddingKey} onChanged={reload} onNext={showProfiles} />}

@@ -8,6 +8,27 @@ import (
 	"strings"
 )
 
+// amneziaPlain holds the AmneziaWG [Interface] keys with the values that keep
+// the protocol plain WireGuard (no junk packets, no padding, standard headers).
+var amneziaPlain = map[string]string{
+	"jc": "0", "jmin": "0", "jmax": "0",
+	"s1": "0", "s2": "0", "s3": "0", "s4": "0",
+	"h1": "1", "h2": "2", "h3": "3", "h4": "4",
+	"i1": "", "i2": "", "i3": "", "i4": "", "i5": "",
+}
+
+// isAmneziaWG reports whether an [Interface] turns on AmneziaWG obfuscation.
+// sing-box speaks plain WireGuard only, and an AmneziaWG server drops its
+// handshakes, so such a config would be accepted yet never connect.
+func isAmneziaWG(iface map[string]string) bool {
+	for k, plain := range amneziaPlain {
+		if v, ok := iface[k]; ok && v != plain {
+			return true
+		}
+	}
+	return iface["headerprotectionkey"] != ""
+}
+
 // ParseWireGuard parses a wg-quick style config into a sing-box wireguard endpoint.
 func ParseWireGuard(conf string) (Node, error) {
 	var (
@@ -38,6 +59,9 @@ func ParseWireGuard(conf string) (Node, error) {
 	}
 	if iface == nil || iface["privatekey"] == "" {
 		return Node{}, fmt.Errorf("wireguard config: [Interface] with PrivateKey is required")
+	}
+	if isAmneziaWG(iface) {
+		return Node{}, fmt.Errorf("wireguard config: AmneziaWG is not supported")
 	}
 	addrs := splitList(iface["address"])
 	if len(addrs) == 0 {

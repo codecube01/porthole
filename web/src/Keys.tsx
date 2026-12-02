@@ -133,6 +133,7 @@ function AddKey({ onClose, onAdded }: { onClose: () => void; onAdded: () => void
   const id = useId()
 
   const sub = isSubscription(raw)
+  const amnezia = /^\s*vpn:\/\//i.test(raw)
   const add = async (e: FormEvent) => {
     e.preventDefault()
     if (!raw.trim()) return
@@ -166,10 +167,15 @@ function AddKey({ onClose, onAdded }: { onClose: () => void; onAdded: () => void
         <div className="field">
           <label htmlFor={`${id}k`}>{k.key}</label>
           <textarea id={`${id}k`} value={raw} onChange={(e) => setRaw(e.target.value)} rows={6} className="mono" autoFocus
-            autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} aria-describedby={`${id}kh`}
+            autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} aria-describedby={`${id}kf ${id}kh`}
             placeholder="vless://…" />
-          <p id={`${id}kh`} className="help">{k.keyHelp}</p>
+          {amnezia && <p className="help warn" role="status">{k.looksAmnezia}</p>}
           {sub && <p className="note">{k.looksSub}</p>}
+          <dl id={`${id}kf`} className="help formats">
+            <dt>{k.keyOk}</dt><dd>{k.keyOkList}</dd>
+            <dt>{k.keyNo}</dt><dd>{k.keyNoList}</dd>
+          </dl>
+          <p id={`${id}kh`} className="help">{k.keyHelp}</p>
         </div>
         <div className="field">
           <label htmlFor={`${id}n`}>{k.name} <span className="optional">{k.optional}</span></label>
@@ -222,6 +228,10 @@ export function Keys({ adding, setAdding, onChanged, onNext }: {
               <li>{k.wg}</li>
             </ul>
             <p>{k.after}</p>
+            <p>{k.notIntro}</p>
+            <ul className="not">
+              {k.not.map((item, i) => <li key={i}>{item}</li>)}
+            </ul>
           </div>
         </Collapsible>
       )}

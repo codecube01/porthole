@@ -147,7 +147,7 @@ export function Sites({ data, profiles, browsers, onChanged, onOpenApps }: {
         <p className="help">{s.noTunnels}</p>
       ) : (
         <>
-          {groups.length === 0 && <p className="help">{s.empty}</p>}
+          {groups.length === 0 && <p className="help site-empty">{s.empty}</p>}
           {groups.length > 0 && (
             <ul className="site-groups">
               {groups.map((g) => (

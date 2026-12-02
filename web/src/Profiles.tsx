@@ -7,10 +7,10 @@ import { friendlyError, friendlyWarning } from './errors'
 import { useT } from './lang'
 import { Next } from './Next'
 import { ProfileEditor } from './ProfileEditor'
+import { relativeTime } from './helpers'
 import { buildRoute } from './routeModel'
-import { RouteLine } from './RouteLine'
 import { examplePort } from './prefs'
-import { statusSummary } from './status'
+import { statusLabel } from './status'
 import type { BrowserBinding, Meta, Profile, SiteRule, Source } from './types'
 
 const REFRESH_MS = 15000
@@ -74,20 +74,52 @@ function ProfileItem({ p, sources, bindings, siteCount, tick, nav, onEdit, onCha
     }
   }
 
+  const apps = appsEnd(bindings, t, Date.now(), siteCount)
+  const { hop } = model
+  const ago = relativeTime(s.checked_at, t)
+  const fast = (s.state === 'ok' || s.state === 'wrong_ip') && s.latency_ms > 0
   return (
     <li className="profile">
-      <div className="item-head">
-        <h2 className="item-name">{p.name}</h2>
-        <div className="item-actions">
+      <div className={model.broken ? 'trow broken' : 'trow'} role="group" aria-label={t.route.of(p.name)}>
+        <div className="tc tc-name">
+          <h2 className="item-name">{p.name}</h2>
+          <span className="tc-sub" title={apps.title || undefined}>{apps.label}</span>
+        </div>
+        <div className="tc tc-ports mono"><span className="sr-only">{t.route.localPorts}</span>{model.ports.join(' ')}</div>
+        <div className="tc tc-hop">
+          <span className="tc-line">
+            <span className="sr-only">{t.route.server}</span><span className="hop-name" title={hop.label}>{hop.label}</span>
+            {hop.protocol && <span className="proto">{hop.protocol}</span>}
+          </span>
+          {hop.auto && <span className="tc-sub">{hop.auto}</span>}
+        </div>
+        <div className="tc tc-exit">
+          <span className="tc-line">
+            <span className={`porthole ${model.tone}${pulse ? ' pulse' : ''}`} role="img" aria-label={statusLabel(s.state, t)}
+              onAnimationEnd={() => setPulse(false)} />
+            {/* without an IP the State column already says why; the exit cell stays a dash */}
+            {model.exitIsIp
+              ? <span className="mono ip"><span className="sr-only">{t.route.exit}</span>{model.exit}</span>
+              : <span className="muted" title={model.exit}><span className="sr-only">{t.route.exit}{model.exit}</span><span aria-hidden="true">—</span></span>}
+          </span>
+          {model.exitNote && <span className="tc-sub">{model.exitNote}</span>}
+          {model.suggestExpected && (
+            <span className="tc-sub">{t.route.suggest} <button type="button" className="linklike" onClick={onEdit}>{t.profiles.edit}</button></span>
+          )}
+        </div>
+        <div className="tc tc-state">
+          <span className={`state-pill ${model.tone}`}>{statusLabel(s.state, t)}{fast ? ` · ${t.status.ms(s.latency_ms)}` : ''}</span>
+          <span className="tc-sub">
+            {ago && <span>{t.status.checked(ago)} </span>}
+            <button className="linklike" onClick={check} disabled={checking}>{checking ? t.profiles.checking : t.profiles.checkNow}</button>
+          </span>
+        </div>
+        <div className="tc tc-acts item-actions">
           <button className="btn primary" onClick={() => nav.connect(p.name)}>{t.profiles.connect}<span className="sr-only"> {p.name}</span></button>
           <button className="btn" onClick={onEdit}>{t.profiles.edit}</button>
         </div>
       </div>
-      <RouteLine name={p.name} model={model} apps={appsEnd(bindings, t, Date.now(), siteCount)} state={s.state} pulse={pulse} onPulseEnd={() => setPulse(false)} onEdit={onEdit} />
-      <p className="status-line">
-        <span>{statusSummary(s, t)}</span>
-        <button className="linklike" onClick={check} disabled={checking}>{checking ? t.profiles.checking : t.profiles.checkNow}</button>
-      </p>
+      <div className="tmore">
       <Connections name={p.name} tick={tick} />
       {model.wrongIp && <p className="mark-line bad">{model.wrongIp}</p>}
       {s.state === 'down' && s.error && (
@@ -100,7 +132,31 @@ function ProfileItem({ p, sources, bindings, siteCount, tick, nav, onEdit, onCha
       )}
       {s.hint && <p className="mark-line note">{s.hint}</p>}
       {p.warnings.map((w, i) => <p key={`${i}:${w}`} className="mark-line note">{friendlyWarning(w, t)}</p>)}
+      </div>
     </li>
+  )
+}
+
+/** The metrics row above the table: what an operator checks first. */
+function Stats({ list, sources }: { list: Profile[]; sources: Source[] | null }) {
+  const { t } = useT()
+  const st = t.profiles.stats
+  const up = list.filter((p) => p.status.state === 'ok')
+  const lat = up.map((p) => p.status.latency_ms).filter((ms) => ms > 0)
+  const servers = (sources ?? []).reduce((n, s) => n + s.nodes.length, 0)
+  const ports = list.reduce((n, p) => n + p.ports.length, 0)
+  const items: [string, string][] = [
+    [`${up.length} / ${list.length}`, st.up],
+    [lat.length ? t.status.ms(Math.min(...lat)) : '—', st.fastest],
+    [String(ports), st.ports],
+    [sources === null ? '—' : String(servers), st.servers],
+  ]
+  return (
+    <dl className="tstats">
+      {items.map(([v, label]) => (
+        <div key={label} className="tstat"><dt>{label}</dt><dd>{v}</dd></div>
+      ))}
+    </dl>
   )
 }
 
@@ -161,12 +217,21 @@ export function Profiles({ meta, nav, startNew, onStartedNew, onChanged }: {
       {list === null && !err && <p className="muted">{t.common.loading}</p>}
       {empty && <p className="empty">{noKeys ? t.profiles.emptyNoKeys : t.profiles.empty}</p>}
       {list !== null && list.length > 0 && (
-        <ul className="items">
-          {list.map((p) => (
-            <ProfileItem key={p.name} p={p} sources={sources} bindings={bindingsFor(p.name, browsers)} siteCount={siteCount(p.name)} tick={tick} nav={nav}
-              onChanged={load} onError={setErr} onEdit={() => setEditing(p)} />
-          ))}
-        </ul>
+        <>
+          <Stats list={list} sources={sources} />
+          <div className="tunnels">
+            <div className="trow thead" aria-hidden="true">
+              <span>{t.profiles.cols.tunnel}</span><span>{t.profiles.cols.ports}</span><span>{t.profiles.cols.server}</span>
+              <span>{t.profiles.cols.exit}</span><span>{t.profiles.cols.state}</span><span />
+            </div>
+            <ul className="tunnel-list">
+              {list.map((p) => (
+                <ProfileItem key={p.name} p={p} sources={sources} bindings={bindingsFor(p.name, browsers)} siteCount={siteCount(p.name)} tick={tick} nav={nav}
+                  onChanged={load} onError={setErr} onEdit={() => setEditing(p)} />
+              ))}
+            </ul>
+          </div>
+        </>
       )}
       {unlinked.length > 0 && (
         <section className="unlinked" aria-labelledby="unlinked-title">

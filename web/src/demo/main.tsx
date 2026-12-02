@@ -2,8 +2,10 @@
 // Only served by the Vite dev server (`make demo`); not part of the build.
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/schibsted-grotesk'
-import '@fontsource-variable/jetbrains-mono'
+import '@fontsource/fira-sans/400.css'
+import '@fontsource/fira-sans/500.css'
+import '@fontsource/fira-sans/600.css'
+import '@fontsource-variable/fira-code'
 import { App } from '../App'
 import { LangProvider } from '../lang'
 import '../styles.css'

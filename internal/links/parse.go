@@ -74,6 +74,9 @@ func ParseLink(uri string) (Node, error) {
 		return parseVMess(uri)
 	case "tuic":
 		return parseTUIC(uri)
+	case "vpn":
+		// Amnezia's packed client config; usually AmneziaWG, which sing-box lacks.
+		return Node{}, fmt.Errorf("amnezia vpn:// keys are not supported")
 	}
 	return Node{}, fmt.Errorf("unsupported scheme %q", scheme)
 }

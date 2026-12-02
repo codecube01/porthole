@@ -24,6 +24,12 @@ describe('friendlyError', () => {
     expect(friendlyError('subscription yielded no nodes: fetch failed: HTTP 403', en))
       .toBe("Couldn't download the subscription (HTTP 403). Check the URL or try again later. Nothing was added.")
   })
+  it('names unsupported formats', () => {
+    expect(friendlyError('unsupported scheme "ssr"', en)).toMatch(/^Links starting with ssr:\/\/ are not supported\. porthole reads vless:\/\//)
+    expect(friendlyError('amnezia vpn:// keys are not supported', en)).toMatch(/^Amnezia keys \(vpn:\/\/\) are not supported/)
+    expect(friendlyError('wireguard config: AmneziaWG is not supported', en)).toMatch(/^This is an AmneziaWG config/)
+    expect(friendlyError('not a proxy link: missing scheme', en)).toMatch(/^No links found\./)
+  })
   it('explains a dead backend', () => {
     expect(friendlyError('Failed to fetch', en)).toMatch(/^porthole is not responding/)
   })

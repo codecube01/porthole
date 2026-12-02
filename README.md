@@ -46,6 +46,13 @@ One container runs sing-box plus a small Go server with a web UI. Each tunnel ge
 - Subscriptions: a URL returning a list of links (plain or base64), refreshed periodically (every 12 h by default)
 - WireGuard: paste the `[Interface]` / `[Peer]` config text
 
+Not supported:
+
+- AmneziaWG: Amnezia `vpn://` keys and WireGuard configs with AmneziaWG settings (`Jc`, `S1`, `H1`, `I1`, …). porthole runs on upstream sing-box, which has plain WireGuard only, so it rejects these keys instead of creating a tunnel that never connects.
+- OpenVPN, ShadowsocksR (`ssr://`), Hysteria v1 (`hysteria://`)
+- Bare SOCKS/HTTP proxy addresses (`socks5://…`, `http://user:pass@host:port`)
+- Subscriptions that return a ready-made client config (Clash YAML, sing-box JSON) instead of a list of links. porthole builds its own sing-box config from links, so it needs the links themselves
+
 ## Ports
 
 | Variable | Default | Meaning |
